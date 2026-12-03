@@ -53,5 +53,5 @@ jobs:
         run: |
           cosign verify \
             ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST} \
-            --certificate-identity="https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/sign-image.yml@refs/heads/main" \
+            --certificate-identity="https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main" \
             --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
