@@ -38,7 +38,7 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/sumanthcloudm-sudo/demo-app:latest
+          tags: ghcr.io/sumanthcloudm-sudo/demo-app:signed
 
       - name: Sign Docker image
         env:
