@@ -1,0 +1,31 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-demo-app-signature
+spec:
+  background: false
+  webhookConfiguration:
+    timeoutSeconds: 30
+  rules:
+    - name: require-github-workflow-signature
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - type: SigstoreBundle
+          imageReferences:
+            - "ghcr.io/sumanthcloudm-sudo/demo-app:*"
+            - "ghcr.io/sumanthcloudm-sudo/demo-app@*"
+          failureAction: Enforce
+          required: true
+          mutateDigest: true
+          verifyDigest: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main"
+                    rekor:
+                      url: "https://rekor.sigstore.dev"
