@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: demo-app-previews
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - pullRequest:
+        requeueAfterSeconds: 60
+        github:
+          owner: sumanthcloudm-sudo
+          repo: demo-app
+          labels:
+            - preview
+          tokenRef:
+            secretName: preview-github-token
+            key: token
+  syncPolicy:
+    applicationsSync: sync
+    preserveResourcesOnDeletion: false
+  template:
+    metadata:
+      name: 'demo-app-pr-{{.number}}'
+    spec:
+      project: demo-app-previews
+      source:
+        repoURL: https://github.com/sumanthcloudm-sudo/demo-app.git
+        targetRevision: '{{.head_sha}}'
+        path: deploy/preview
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'pr-{{.number}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        managedNamespaceMetadata:
+          annotations:
+            argocd.argoproj.io/tracking-id: 'demo-app-pr-{{.number}}:/Namespace:/pr-{{.number}}'
+        syncOptions:
+          - CreateNamespace=true
+          - FailOnSharedResource=true

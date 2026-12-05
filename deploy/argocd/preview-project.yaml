@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: demo-app-previews
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/sumanthcloudm-sudo/demo-app.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: 'pr-*'
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ''
+      kind: Service
