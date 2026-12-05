@@ -14,7 +14,8 @@ spec:
     spec:
       containers:
         - name: demo-app
-          image: ghcr.io/sumanthcloudm-sudo/demo-app:signed@sha256:888ddd307cd06fb0d983ab0021a3e712eedee9e7931f965784153365fe16770e          readinessProbe:
+          image: ghcr.io/sumanthcloudm-sudo/demo-app:signed@sha256:888ddd307cd06fb0d983ab0021a3e712eedee9e7931f965784153365fe16770e
+          readinessProbe:
             httpGet:
               path: /
               port: 8080
