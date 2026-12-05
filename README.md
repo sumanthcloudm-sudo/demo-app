@@ -68,11 +68,4 @@ kubectl get pod test-good
 
 Expected result — the first command prints `pod/test-good created`. Capture the final row showing `test-good`, `1/1`, and `Running`. For a repeat demo, use a fresh Pod name such as `test-good-live` in all three commands.
 
-## 10-minute screen-share
 
-| Time | Show on screen |
-| --- | --- |
-| 0–2 min | The Dockerfile and a successful GitHub Actions signing run. |
-| 2–4 min | The local node, the Kyverno admission controller, and the policy’s `Enforce` and `subject` fields. |
-| 4–7 min | Run Test 1. Point to the unsigned tag and read the reason Kyverno denied the request. |
-| 7–10 min | Run Test 2. Point to the signed tag, the creation message, and the `Running` Pod. |
