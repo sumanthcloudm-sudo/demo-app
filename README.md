@@ -34,6 +34,7 @@ For a fresh cluster, use the following setup. The Helm version range selects Kyv
 kind create cluster --name signing-demo --image kindest/node:v1.35.0 --wait 2m
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm repo update kyverno
+helm show chart kyverno/kyverno
 helm install kyverno kyverno/kyverno --version '3.9.x' \
   --namespace kyverno --create-namespace --wait --timeout 5m
 ```
