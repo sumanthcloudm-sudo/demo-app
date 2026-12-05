@@ -2,7 +2,7 @@
 
 This Java app demonstrates how Kubernetes decides whether to admit a Pod. GitHub Actions signs the app image with Cosign. Kyverno checks that the signature came from this repository’s build workflow on `main`.
 
-Run the commands from the repository root in a WSL or Bash terminal. For a fresh setup, have Docker running and install kind, kubectl, Helm, and Cosign 3.x. If the images, cluster, and policy are already in place, go straight to Step 4.
+Run the commands from the repository root in a WSL or Bash terminal. For a fresh setup, have Docker running and install kind, kubectl, and Helm. If the images, cluster, and policy are already in place, go straight to Step 4.
 
 ## 1. Build and push the unsigned image from the laptop
 
@@ -15,18 +15,16 @@ docker tag demo-app:unsigned ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-## 2. Sign the second image with GitHub Actions
+## 2. Set up automated signing in GitHub Actions
 
-A push to `main` starts the [build-and-sign workflow](.github/workflows/build-and-sign.yml). It builds the [Dockerfile](Dockerfile), pushes the `signed` tag to GHCR, and uses GitHub’s OpenID Connect (OIDC) identity to sign and verify the image by digest. Open the [workflow runs](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml) and select a successful run to show the signing and verification logs.
+Every push to `main` starts the [build-and-sign workflow](.github/workflows/build-and-sign.yml). The GitHub-hosted runner performs these steps automatically.
 
-To verify the published image from the laptop, run the following command.
+1. Install Cosign on the runner.
+2. Build the image from the [Dockerfile](Dockerfile) and push it to GitHub Container Registry as `ghcr.io/sumanthcloudm-sudo/demo-app:signed`.
+3. Sign the pushed image by its digest. The workflow’s `id-token: write` permission lets Cosign request a short-lived GitHub OpenID Connect (OIDC) token for keyless signing. No signing key needs to be stored in repository secrets.
+4. Verify the signature against the same digest, the GitHub Actions OIDC issuer, and this workflow’s identity on `main`.
 
-```bash
-cosign verify \
-  --certificate-identity='https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main' \
-  --certificate-oidc-issuer='https://token.actions.githubusercontent.com' \
-  ghcr.io/sumanthcloudm-sudo/demo-app:signed
-```
+For the demo, select a successful run, open the `build-sign-verify` job, and expand **Sign Docker image** and **Verify Docker image signature** to show both logs. [Open workflow runs](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml)
 
 ## 3. Set up the local cluster and enforce the policy
 
