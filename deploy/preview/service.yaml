@@ -2,6 +2,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: demo-app
+  annotations:
+    demo-app.example.com/poc2-test: "true"
 spec:
   type: ClusterIP
   selector:
