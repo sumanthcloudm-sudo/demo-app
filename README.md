@@ -1,12 +1,12 @@
-# Container image signing demo
+# Container signing and deployment gate
 
-This Java app demonstrates how Kubernetes decides whether to admit a Pod. GitHub Actions signs the app image with Cosign. Kyverno checks that the signature came from this repository’s build workflow on `main`.
+GitHub Actions signs the Java app image with Cosign. On the local kind cluster, Kyverno admits this app only when its image was signed by this repository’s workflow on `main`.
 
-Run the commands from the repository root in a WSL or Bash terminal. For a fresh setup, have Docker running and install kind, kubectl, and Helm. If the images, cluster, and policy are already in place, go straight to Step 4.
+Run the commands from the repository root in Bash or WSL with Docker running and Git, Cosign, kind, kubectl, and Helm installed. The GHCR package must be readable by the cluster.
 
-## 1. Build and push the unsigned image from the laptop
+## 1. Build and push the unsigned image from your laptop
 
-Sign in to GitHub Container Registry (GHCR) with a token that has `write:packages` access. Enter it at Docker’s password prompt.
+At the Docker login prompt, enter a GitHub personal access token (classic) with `write:packages`.
 
 ```bash
 docker login ghcr.io -u sumanthcloudm-sudo
@@ -15,58 +15,52 @@ docker tag demo-app:unsigned ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-## 2. Set up automated signing in GitHub Actions
+## 2. Push to main and verify the signed image
 
-Every push to `main` starts the [build-and-sign workflow](.github/workflows/build-and-sign.yml). The GitHub-hosted runner performs these steps automatically.
+With a new commit on local `main`, push it to trigger the [signing workflow](.github/workflows/build-and-sign.yml).
 
-1. Install Cosign on the runner.
-2. Build the image from the [Dockerfile](Dockerfile) and push it to GitHub Container Registry as `ghcr.io/sumanthcloudm-sudo/demo-app:signed`.
-3. Sign the pushed image by its digest. The workflow’s `id-token: write` permission lets Cosign request a short-lived GitHub OpenID Connect (OIDC) token for keyless signing. No signing key needs to be stored in repository secrets.
-4. Verify the signature against the same digest, the GitHub Actions OIDC issuer, and this workflow’s identity on `main`.
+```bash
+git push origin main
+```
 
-For the demo, select a successful run, open the `build-sign-verify` job, and expand **Sign Docker image** and **Verify Docker image signature** to show both logs. [Open workflow runs](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml)
+The runner installs Cosign, builds and pushes `demo-app:signed`, then signs and verifies the image digest using GitHub OIDC. After the [workflow run](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml) succeeds, verify the published image from your laptop.
 
-## 3. Set up the local cluster and enforce the policy
+```bash
+cosign verify \
+  --certificate-identity="https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main" \
+  --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
+  ghcr.io/sumanthcloudm-sudo/demo-app:signed
+```
 
-For a fresh cluster, use the following setup. The Helm version range selects Kyverno 1.19, which enforces the `ClusterPolicy` API used in this repository. If you already have a kind cluster with Kyverno running, skip this first block. [Kyverno version details](https://kyverno.io/docs/installation/upgrading/)
+## 3. Create the local cluster and apply the Kyverno policy
+
+For a fresh cluster, install the Kyverno chart version that supports the repository’s [Enforce policy](policies/verify-image.yaml).
 
 ```bash
 kind create cluster --name signing-demo --image kindest/node:v1.35.0 --wait 2m
+kubectl config use-context kind-signing-demo
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm repo update kyverno
-helm show chart kyverno/kyverno
 helm install kyverno kyverno/kyverno --version '3.9.x' \
   --namespace kyverno --create-namespace --wait --timeout 5m
-```
-
-Check that the active context is your local kind cluster before applying the [signature policy](policies/verify-image.yaml). In the policy, `failureAction: Enforce` blocks images that fail verification. The `keyless.subject` field identifies the workflow allowed to sign them.
-
-```bash
-kubectl config current-context
-kubectl get nodes
-kubectl get pods -n kyverno
 kubectl apply -f policies/verify-image.yaml
 kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --timeout=2m
 ```
 
-## 4. Run the two admission tests
+## 4. Demonstrate both admission decisions
 
-**Test 1 — unsigned image.**
+If you rehearsed on this cluster, clear the two demo names before the screen-share with `kubectl --context kind-signing-demo delete pod test-bad test-good --ignore-not-found`.
+
+**Unsigned image.** Run this command and capture the Kyverno denial showing the signature check failed.
 
 ```bash
 kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-Expected result — Kyverno denies Pod creation. Capture the command and the denial naming the policy or rule and the signature verification failure. A webhook timeout leaves this test inconclusive.
-
-**Test 2 — signed image.**
+**Signed image.** Run these commands and show the final row with `test-good`, `1/1`, and `Running`.
 
 ```bash
 kubectl run test-good --image=ghcr.io/sumanthcloudm-sudo/demo-app:signed
 kubectl wait --for=condition=Ready pod/test-good --timeout=2m
 kubectl get pod test-good
 ```
-
-Expected result — the first command prints `pod/test-good created`. Capture the final row showing `test-good`, `1/1`, and `Running`. For a repeat demo, use a fresh Pod name such as `test-good-live` in all three commands.
-
-
