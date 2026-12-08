@@ -51,64 +51,22 @@ kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --tim
 
 ### Argo CD inside the kind cluster
 
-Argo CD runs in the `argocd` namespace of the `signing-demo` kind cluster. It uses the `demo-app-staging` Application to deploy the app to the `staging` namespace.
-
-#### Select the cluster
-
-Start Docker, open Bash or WSL, and select the existing kind cluster. The checks below use this context.
+**1. Install Argo CD** in the existing `signing-demo` cluster.
 
 ```bash
 kubectl config use-context kind-signing-demo
-```
-
-<details>
-<summary>One-time setup for a cluster that needs Argo CD</summary>
-
-Create the `argocd` namespace and install Argo CD `v3.6.4` from the pinned manifest.
-
-```bash
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side \
   -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
 ```
 
-Continue with the pod check below to confirm the components have started.
-
-</details>
-
-#### Check the Argo CD pods
+**2. Check that Argo CD is running.**
 
 ```bash
 kubectl get pods -n argocd
 ```
 
-Each row represents one pod. Check `READY` and `STATUS` together to confirm startup.
-
-| Column | What to look for |
-| --- | --- |
-| `READY` | Both numbers match when all containers are ready. For a single-container pod, this reads `1/1`. |
-| `STATUS` | Look for `Running` on the Argo CD pods. |
-| `RESTARTS` | The count increases when a container restarts. |
-| `AGE` | Time elapsed since Kubernetes created the pod. |
-
-If pods are still starting, run `kubectl get pods -n argocd -w` to watch the changes. Press `Ctrl+C` to finish watching.
-
-#### Check the staging application
-
-Once the staging Application is configured, list the applications managed by Argo CD.
-
-```bash
-kubectl get applications.argoproj.io -n argocd
-```
-
-Find `demo-app-staging`. `Synced` means its deployed resources match the desired configuration in Git. `Healthy` means Argo CD reports that its resources are healthy.
-
-#### Recorded verification · 7 December 2026
-
-| Check | Observed result |
-| --- | --- |
-| Argo CD pods in `argocd` | All seven pods showed `1/1` ready and `Running`. |
-| `demo-app-staging` | `Synced` and `Healthy`. |
+Wait until each pod shows `Running` and all its containers are ready (for example, `1/1`).
 
 ## 4. Demonstrate both admission decisions
 
