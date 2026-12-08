@@ -51,6 +51,8 @@ kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --tim
 
 ### Argo CD inside the kind cluster
 
+Argo CD is a GitOps tool that keeps Kubernetes applications in sync with the configuration stored in Git. In this cluster, its seven components are the API server, repository server, application controller, ApplicationSet controller, notifications controller, Dex server, and Redis.
+
 **1. Install Argo CD** in the existing `signing-demo` cluster.
 
 ```bash
