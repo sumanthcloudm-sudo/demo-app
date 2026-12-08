@@ -51,48 +51,64 @@ kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --tim
 
 ### Argo CD inside the kind cluster
 
-Argo CD runs in the `argocd` namespace of the existing `signing-demo` kind cluster. It manages the `demo-app-staging` application, which deploys to the `staging` namespace.
+Argo CD runs in the `argocd` namespace of the `signing-demo` kind cluster. It uses the `demo-app-staging` Application to deploy the app to the `staging` namespace.
 
-**Observed on 7 December 2026.** All seven Argo CD pods showed `1/1` ready and `Running`. The `demo-app-staging` application showed `Synced` and `Healthy`.
+#### Select the cluster
 
-#### Check the existing installation
-
-From Bash or WSL, select the demo cluster and list its Argo CD pods.
+Start Docker, open Bash or WSL, and select the existing kind cluster. The checks below use this context.
 
 ```bash
 kubectl config use-context kind-signing-demo
+```
+
+<details>
+<summary>One-time setup for a cluster that needs Argo CD</summary>
+
+Create the `argocd` namespace and install Argo CD `v3.6.4` from the pinned manifest.
+
+```bash
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -n argocd --server-side \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+```
+
+Continue with the pod check below to confirm the components have started.
+
+</details>
+
+#### Check the Argo CD pods
+
+```bash
 kubectl get pods -n argocd
 ```
 
-Read one row per pod. For this installation, seven pod rows were present during the check.
+Each row represents one pod. Check `READY` and `STATUS` together to confirm startup.
 
-| Column | How to read it |
+| Column | What to look for |
 | --- | --- |
-| `READY` | `1/1` means the pod’s one container is ready. |
-| `STATUS` | `Running` means the pod is running. Check `READY` as well. |
-| `RESTARTS` | Shows how many times containers in the pod have restarted. |
-| `AGE` | Shows the time since the pod was created, including startup time. |
+| `READY` | Both numbers match when all containers are ready. For a single-container pod, this reads `1/1`. |
+| `STATUS` | Look for `Running` on the Argo CD pods. |
+| `RESTARTS` | The count increases when a container restarts. |
+| `AGE` | Time elapsed since Kubernetes created the pod. |
 
-Run the pod command once for a snapshot. If pods are still starting, watch for changes with `kubectl get pods -n argocd -w`. Press `Ctrl+C` to stop watching.
+If pods are still starting, run `kubectl get pods -n argocd -w` to watch the changes. Press `Ctrl+C` to finish watching.
 
-To check the staging application from the same context, list the Argo CD applications.
+#### Check the staging application
+
+Once the staging Application is configured, list the applications managed by Argo CD.
 
 ```bash
 kubectl get applications.argoproj.io -n argocd
 ```
 
-Find `demo-app-staging`. `Synced` means the resources match the desired configuration in Git. `Healthy` means Argo CD reports the application’s resources are healthy.
+Find `demo-app-staging`. `Synced` means its deployed resources match the desired configuration in Git. `Healthy` means Argo CD reports that its resources are healthy.
 
-#### Install Argo CD when setting up the cluster
+#### Recorded verification · 7 December 2026
 
-On a fresh `signing-demo` cluster, select the context as shown above. Prepare the namespace and apply the versioned Argo CD install manifest.
-
-```bash
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n argocd apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
-```
-
-Run `kubectl get pods -n argocd` to check startup. The staging application appears in the application list after its Argo CD Application has been configured.
+| Check | Observed result |
+| --- | --- |
+| Argo CD pods in `argocd` | All seven pods showed `1/1` ready and `Running`. |
+| `demo-app-staging` | `Synced` and `Healthy`. |
 
 ## 4. Demonstrate both admission decisions
 
