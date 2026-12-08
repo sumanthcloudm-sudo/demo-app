@@ -9,13 +9,13 @@ If you are starting on a fresh laptop, follow the numbered steps. If your POC 1 
 
 | Tool | What it is | Where and why this POC uses it |
 | --- | --- | --- |
-| Git | A tool that records changes to files. | On your laptop, `git push` sends a commit to GitHub. The signing workflow starts when a commit reaches `main`. |
+| Git | A tool that records changes to files. | Git tracks the commit that triggered the build. Merging a pull request on GitHub updates `main` and starts the signing workflow. |
 | GitHub | The service that hosts this Git repository. | It keeps the Java code, build instructions, signing workflow, and Kubernetes configuration together so the team can review changes. |
 | Docker | Software for building images and running containers. | On your laptop it builds the unsigned image and runs the kind cluster. On the GitHub runner it builds the image that will be signed. |
 | Dockerfile | A file of build instructions that Docker follows. | The [Dockerfile](Dockerfile) compiles the Java app and packages it with the Java runtime so the image can run in Kubernetes. |
 | GitHub Container Registry (GHCR) | A service for storing and downloading container images. | Your laptop and the workflow upload images to `ghcr.io`. The cluster downloads the image requested for each test. |
 | GitHub Actions | GitHub’s service for automating tasks. | A **workflow** is the set of instructions. A **runner** is the machine that executes them. The signing policy trusts this repository’s workflow on `main`. |
-| Cosign | A tool that creates and verifies digital signatures. | The runner uses it to sign the published image. You use it on your laptop to check which workflow signed that image. |
+| Cosign | A tool that creates and verifies digital signatures. | The GitHub runner uses Cosign to sign the published image digest and verify that signature in the same job. |
 | OpenID Connect (OIDC) | A standard for proving identity using a token. | GitHub gives the running job a short-lived identity token. Cosign uses that identity during signing, so the team can verify the signer without maintaining a permanent signing key. |
 
 ### Run the app and check its signature
@@ -39,7 +39,7 @@ If you are starting on a fresh laptop, follow the numbered steps. If your POC 1 
 | Digest | A content identifier such as `sha256:…`. | The workflow signs the digest, tying the signature to the exact image content that Kyverno checks. |
 | Signature | Cryptographic evidence a verifier can check against the image digest and signer identity. | It lets Kyverno decide whether the approved workflow signed this particular image. |
 | Personal access token (PAT) | A credential you create for your own GitHub account. | At `docker login`, it authorizes your laptop to push the unsigned image to GHCR. The workflow gets its signing identity separately through OIDC. |
-| Certificate identity and OIDC issuer | The identity names the signer. The issuer names the service that authenticated it. | The two `cosign verify` flags require this repository’s workflow on `main` and GitHub Actions as the identity provider. |
+| Certificate identity and OIDC issuer | The identity names the signer. The issuer names the service that authenticated it. | The runner’s `cosign verify` command requires this repository’s workflow on `main` and GitHub Actions as the identity provider. |
 | Cluster and context | A cluster is the Kubernetes environment. A context is the connection setting `kubectl` uses to select it. | `kind-signing-demo` directs your commands to the local cluster named `signing-demo`. |
 | Namespace | A named area for resources inside a cluster. | `argocd` holds the Argo CD services. `staging` holds the deployed test app. Selecting `-n argocd` lists Argo CD’s pods. |
 | Manifest | A file, usually written in YAML, that describes a Kubernetes resource. | The policy manifest defines the signing rule. The manifests in `deploy/staging` tell Argo CD how the app should run. |
@@ -47,7 +47,7 @@ If you are starting on a fresh laptop, follow the numbered steps. If your POC 1 
 
 ## Before you start
 
-Run these commands in Bash, the shell that interprets the command lines. On Windows, you can open Bash through Windows Subsystem for Linux (WSL). Start in the repository root, the folder containing the Dockerfile. Start Docker and have Git, Cosign, kind, kubectl, and Helm installed. Your GitHub account needs permission to push the image to GHCR, and the cluster needs read access to the package.
+Use GitHub in your browser for Step 2. For Steps 1, 3, and 4, open Bash or Windows Subsystem for Linux (WSL) in the repository root, the folder containing the Dockerfile. Start Docker and have Git, kind, kubectl, and Helm installed on your laptop. Your GitHub account needs permission to push the image to GHCR, and the cluster needs read access to the package.
 
 ## 1. Build and push the unsigned image from your laptop
 
@@ -62,24 +62,18 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 **Expected result.** The push prints the digest for `ghcr.io/sumanthcloudm-sudo/demo-app:unsigned`. The two test cases need different digests because signing a digest covers every tag that points to it.
 
-## 2. Push to main and verify the signed image
+## 2. Build, sign, and verify the image in GitHub Actions
 
-From your laptop, push a new commit on `main` to start the [signing workflow](.github/workflows/build-and-sign.yml).
+**Start on GitHub.** Merge a code change into `main` using the repository’s pull request page. The update to `main` automatically starts **Build Sign and Verify Docker Image**. To repeat the demo from the browser, open the same workflow, click **Run workflow**, select `main`, and confirm. [Open the signing workflow in Actions](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml).
 
-```bash
-git push origin main
-```
+**What the GitHub runner does**
 
-The runner builds the Java image, pushes it to GHCR as `:signed`, and signs the digest returned by the push. After the runner verifies the signature, run the command below on your laptop. The certificate identity names the workflow you trust, and the issuer identifies GitHub Actions as the service that authenticated it. [View workflow runs](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml).
+1. Checks out the code, prepares Docker, and logs in to GHCR with the built-in `GITHUB_TOKEN`.
+2. Installs Cosign, builds the Java image, and publishes it as `ghcr.io/sumanthcloudm-sudo/demo-app:signed`.
+3. Signs the published image by its digest with Cosign. GitHub’s short-lived OIDC token identifies the workflow as the signer.
+4. Verifies the signature on that same digest. Cosign checks that the signer is `build-and-sign.yml` on `main` in this repository and that the identity came from GitHub Actions.
 
-```bash
-cosign verify \
-  --certificate-identity="https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main" \
-  --certificate-oidc-issuer="https://token.actions.githubusercontent.com" \
-  ghcr.io/sumanthcloudm-sudo/demo-app:signed
-```
-
-**Expected result.** Cosign exits successfully when the image signature matches the specified workflow identity and issuer.
+**Where to see the result.** On the workflow page, open the run for your commit, select the `build-sign-verify` job, and expand **Sign Docker image** and **Verify Docker image signature**. Both steps should show a green check. The workflow file contains the exact signing and verification commands the runner executes. [View build-and-sign.yml](.github/workflows/build-and-sign.yml).
 
 ## 3. Create the local cluster and apply the Kyverno policy
 
