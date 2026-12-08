@@ -5,23 +5,49 @@ This proof of concept (POC) shows how a local Kubernetes cluster decides which J
 If you are starting on a fresh laptop, follow the numbered steps. If your POC 1 cluster is already running and you want to install or check Argo CD, start at [Argo CD inside the kind cluster](#argo-cd-inside-the-kind-cluster).
 
 ## What runs where
+### Build, publish, and sign the image
 
-| Tool or term | Where you use it | What it does in this demo |
+| Tool | What it is | Where and why this POC uses it |
 | --- | --- | --- |
-| Docker and the Dockerfile | Laptop and GitHub Actions runner | Docker follows the Dockerfile to package the Java app and its runtime into a container image. |
-| GitHub Container Registry (GHCR) | GitHub, at `ghcr.io` | Stores the images. Your laptop and the runner push images here, and Kubernetes pulls them to run the app. |
-| GitHub Actions | A runner hosted by GitHub | Runs the repository’s build-and-sign workflow when you push a commit to `main`. |
-| Cosign and OpenID Connect (OIDC) | Actions runner for signing, laptop for verification | GitHub uses OIDC to identify the workflow. Cosign signs the image under that identity and lets you verify it later. |
-| kind and Kubernetes | Laptop | kind runs a local Kubernetes cluster named `signing-demo`. Kubernetes runs containers in units called pods. |
-| kubectl and Helm | Laptop terminal | Use `kubectl` to send requests to the cluster and inspect pods. Use Helm to install Kyverno from a package called a chart. |
-| Kyverno | Inside the kind cluster | Checks requests to create pods using this app image. Its admission policy is the rule that decides whether to allow the request. |
-| Argo CD | Inside kind, in the `argocd` namespace | Reads the desired deployment from Git and syncs it to Kubernetes. This way of deploying is called GitOps. |
+| Git | A tool that records changes to files. | On your laptop, `git push` sends a commit to GitHub. The signing workflow starts when a commit reaches `main`. |
+| GitHub | The service that hosts this Git repository. | It keeps the Java code, build instructions, signing workflow, and Kubernetes configuration together so the team can review changes. |
+| Docker | Software for building images and running containers. | On your laptop it builds the unsigned image and runs the kind cluster. On the GitHub runner it builds the image that will be signed. |
+| Dockerfile | A file of build instructions that Docker follows. | The [Dockerfile](Dockerfile) compiles the Java app and packages it with the Java runtime so the image can run in Kubernetes. |
+| GitHub Container Registry (GHCR) | A service for storing and downloading container images. | Your laptop and the workflow upload images to `ghcr.io`. The cluster downloads the image requested for each test. |
+| GitHub Actions | GitHub’s service for automating tasks. | A **workflow** is the set of instructions. A **runner** is the machine that executes them. The signing policy trusts this repository’s workflow on `main`. |
+| Cosign | A tool that creates and verifies digital signatures. | The runner uses it to sign the published image. You use it on your laptop to check which workflow signed that image. |
+| OpenID Connect (OIDC) | A standard for proving identity using a token. | GitHub gives the running job a short-lived identity token. Cosign uses that identity during signing, so the team can verify the signer without maintaining a permanent signing key. |
 
-**Tag, digest, and signature.** A tag such as `:signed` is a name that can point to a different image later. A digest such as `sha256:…` identifies specific content. A signature ties that digest to the signer. Kyverno checks the signature and signer identity for the image the tag points to.
+### Run the app and check its signature
+
+| Tool | What it is | Where and why this POC uses it |
+| --- | --- | --- |
+| Kubernetes | A system for running applications in containers. | It runs the Java app in a **pod**, the unit Kubernetes creates when you run `kubectl run`. |
+| kind (Kubernetes in Docker) | A tool that creates a Kubernetes cluster using containers as its nodes. | It creates `signing-demo` on your laptop so you can test real Kubernetes admission decisions locally. |
+| kubectl | The command-line client for Kubernetes. | From your terminal, you select the cluster, install resources, request test pods, and check whether those pods are running. |
+| Helm | A Kubernetes package manager. A **chart** is one of its installable packages. | The `helm install` command installs the Kyverno components together in the cluster. |
+| Kyverno | A policy engine that checks requests sent to Kubernetes. | Inside `signing-demo`, it verifies the signature on this app’s image before Kubernetes creates the pod. This enforces the signing rule even when someone runs `kubectl` directly. |
+| Argo CD | A deployment tool that follows configuration stored in Git. | Inside `signing-demo`, it reads the staging files and updates the app to match. This use of Git to manage deployments is called **GitOps**. |
+
+### Terms you will see in the commands
+
+| Term | Meaning | Why it matters here |
+| --- | --- | --- |
+| Repository, commit, and branch | A repository holds files and their history. A commit records a change. A branch such as `main` tracks a line of commits. | The workflow builds the committed code. The signing policy checks that the signer is the approved workflow on `main`. |
+| Image and container | An image packages the app and its dependencies. A container is a running instance of that image. | Docker builds the image once. Kubernetes uses it to start the Java app inside a pod. |
+| Tag | A readable name for an image, such as `:unsigned` or `:signed`. | You use tags to request the two test cases. A tag can move to another image, so its name alone proves nothing about who signed it. |
+| Digest | A content identifier such as `sha256:…`. | The workflow signs the digest, tying the signature to the exact image content that Kyverno checks. |
+| Signature | Cryptographic evidence a verifier can check against the image digest and signer identity. | It lets Kyverno decide whether the approved workflow signed this particular image. |
+| Personal access token (PAT) | A credential you create for your own GitHub account. | At `docker login`, it authorizes your laptop to push the unsigned image to GHCR. The workflow gets its signing identity separately through OIDC. |
+| Certificate identity and OIDC issuer | The identity names the signer. The issuer names the service that authenticated it. | The two `cosign verify` flags require this repository’s workflow on `main` and GitHub Actions as the identity provider. |
+| Cluster and context | A cluster is the Kubernetes environment. A context is the connection setting `kubectl` uses to select it. | `kind-signing-demo` directs your commands to the local cluster named `signing-demo`. |
+| Namespace | A named area for resources inside a cluster. | `argocd` holds the Argo CD services. `staging` holds the deployed test app. Selecting `-n argocd` lists Argo CD’s pods. |
+| Manifest | A file, usually written in YAML, that describes a Kubernetes resource. | The policy manifest defines the signing rule. The manifests in `deploy/staging` tell Argo CD how the app should run. |
+| Admission and enforcement | Admission is the check before Kubernetes accepts a request. Enforcement means a failed check blocks the request. | The Kyverno `ClusterPolicy` applies the rule to pods that use this repository’s image. An unsigned image is denied before the pod starts. |
 
 ## Before you start
 
-Open Bash or WSL in the repository root (the folder containing the Dockerfile). Start Docker and have Git, Cosign, kind, kubectl, and Helm installed. Your GitHub account needs permission to push the image to GHCR, and the cluster needs read access to the package.
+Run these commands in Bash, the shell that interprets the command lines. On Windows, you can open Bash through Windows Subsystem for Linux (WSL). Start in the repository root, the folder containing the Dockerfile. Start Docker and have Git, Cosign, kind, kubectl, and Helm installed. Your GitHub account needs permission to push the image to GHCR, and the cluster needs read access to the package.
 
 ## 1. Build and push the unsigned image from your laptop
 
@@ -77,9 +103,19 @@ kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --tim
 
 ### Argo CD inside the kind cluster
 
-For this POC, Argo CD runs in the `argocd` namespace inside the existing `signing-demo` kind cluster. The staging configuration tells it to read `deploy/staging` on `main` and deploy to the `staging` namespace. [View the staging configuration](argocd/staging-application.yaml).
+For this POC, Argo CD runs in the `argocd` namespace inside the existing `signing-demo` kind cluster. An Argo CD **Application** links a Git folder to a destination in Kubernetes. Here, `demo-app-staging` links `deploy/staging` on `main` to the `staging` namespace. [View the staging configuration](argocd/staging-application.yaml).
 
-The seven components in this installation are the API server, repository server, application controller, ApplicationSet controller, notifications controller, Dex server, and Redis.
+**What the seven Argo CD pods do.** All seven components run in `argocd`. The pod names printed by `kubectl` start with the names below.
+
+| Pod name prefix | What it is | What it is used for |
+| --- | --- | --- |
+| `argocd-repo-server` | Repository server | Reads the selected Git revision and prepares the Kubernetes manifests for the staging app. |
+| `argocd-application-controller` | Application controller | Compares those manifests with the live cluster and syncs the staging app when they differ. |
+| `argocd-server` | API and web server | Lets developers view app health and sync status through the Argo CD web interface or command-line client. |
+| `argocd-redis` | In-memory cache | Stores temporary results so Argo CD can reuse them when checking app state. |
+| `argocd-applicationset-controller` | Controller for generating Argo CD Applications from a template | Useful when several environments follow one pattern, such as one preview per pull request. The staging app here uses a single Application. |
+| `argocd-dex-server` | Sign-in service | Connects Argo CD to an external identity provider when the team enables single sign-on. |
+| `argocd-notifications-controller` | Notification service | Sends messages about events such as a failed sync when the team configures a destination and subscription. |
 
 **Install Argo CD** once in the existing cluster. If it is already installed, go directly to the pod check with `kind-signing-demo` selected.
 
