@@ -21,6 +21,17 @@ spec:
       name: 'demo-app-pr-{{.number}}'
       finalizers:
         - resources-finalizer.argocd.argoproj.io
+      labels:
+        environment: preview
+        project: demo-app
+        pr-number: '{{.number}}'
+        managed-by: argocd
+        team: devops
+      annotations:
+        description: Automated GitOps Preview Environment
+        pull-request-url: "https://github.com/sumanthcloudm-sudo/demo-app/pull/{{.number}}"
+        branch: '{{.branch}}'
+        purpose: PR validation and testing
     spec:
       project: default
       source:
