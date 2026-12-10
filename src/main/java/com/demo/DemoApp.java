@@ -5,7 +5,8 @@ import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-public class DemoApp {
+public class DemoApp { 
+    int i=0;
     public static void main(String[] args) throws Exception {
         HttpServer server = HttpServer.create(
                 new InetSocketAddress(8080), 0);
