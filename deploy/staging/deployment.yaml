@@ -4,6 +4,12 @@ metadata:
   name: demo-app
 spec:
   replicas: 2
+  revisionHistoryLimit: 0
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   selector:
     matchLabels:
       app: demo-app
