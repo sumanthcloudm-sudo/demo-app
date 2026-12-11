@@ -54,21 +54,15 @@ The existing repository already contains the required files; there is no need to
 
 ### Task 1.3 – Configure GHCR authentication
 
-Create a GitHub personal access token (classic) with `write:packages` permission for an authorized account. Set an expiration date. Use the token as the password when Docker prompts for authentication.
+Create a GitHub Personal Access Token (classic) with `write:packages` permission for an authorized account and set an expiration date.
 
 ```bash
 docker login ghcr.io -u sumanthcloudm-sudo
 ```
 
-If using another authorized GitHub account, replace the username accordingly.
+Enter the PAT as the password when prompted. Replace the username if using another authorized GitHub account. Skip this step if already authenticated with sufficient permissions.
 
-| Credential | Purpose |
-|---|---|
-| Developer's classic PAT | Publish the unsigned image from the laptop; keep the value out of Git and documentation. |
-| GitHub Actions built-in GITHUB_TOKEN | Publish the CI image and update the GitOps manifest. |
-| GitHub Actions OIDC token | Short-lived identity for Cosign keyless signing. |
-
-Track the PAT owner, permissions and expiry without recording its value. The local PAT is not a Cosign signing key and is separate from the PR-discovery PAT used in POC 2.
+Do not expose or commit the PAT to GitHub.
 
 ### Task 1.4 – Build and push the unsigned image
 
