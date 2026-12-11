@@ -6,6 +6,7 @@ metadata:
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
+
   generators:
     - pullRequest:
         github:
@@ -19,23 +20,31 @@ spec:
   template:
     metadata:
       name: 'demo-app-pr-{{.number}}'
+      annotations:
+        argocd.argoproj.io/compare-options: ServerSideDiff=true,IncludeMutationWebhook=true
       finalizers:
         - resources-finalizer.argocd.argoproj.io
+
     spec:
       project: default
+
       source:
         repoURL: https://github.com/sumanthcloudm-sudo/demo-app.git
         targetRevision: '{{.head_sha}}'
         path: deploy/staging
+
       destination:
         server: https://kubernetes.default.svc
         namespace: 'pr-{{.number}}'
+
       syncPolicy:
         automated:
           prune: true
           selfHeal: true
+
         syncOptions:
           - CreateNamespace=true
+
         managedNamespaceMetadata:
           labels:
             app.kubernetes.io/instance: 'demo-app-pr-{{.number}}'
