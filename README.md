@@ -121,6 +121,16 @@ The exact commands are available in [build-and-sign.yml](https://github.com/suma
 
 ### Task 3.1 – Create the kind cluster
 
+**What and why:** Kubernetes runs and manages containerized applications. kind (Kubernetes IN Docker) runs Kubernetes nodes as Docker containers, allowing us to test real Kubernetes admission decisions on a laptop without cloud infrastructure.
+
+| Terminology | Purpose in this POC |
+|---|---|
+| kind cluster | Local Kubernetes environment named `signing-demo`. |
+| Node | Machine (a Docker container in kind) that hosts Kubernetes workloads. |
+| `kindest/node:v1.35.0` | Node image containing the selected Kubernetes version. |
+| kubectl | Command-line tool for interacting with Kubernetes. |
+| Context | Selects the target cluster; `kind-signing-demo` ensures commands reach the intended local cluster. |
+
 Check existing clusters:
 
 ```bash
@@ -142,6 +152,18 @@ kubectl get nodes
 
 ### Task 3.2 – Install Kyverno
 
+**What and why:** Kyverno is a Kubernetes-native policy engine. Its admission webhook checks requests before Kubernetes accepts resources. In this POC, it acts as the security gatekeeper that blocks demo-app images without a trusted signature.
+
+| Terminology | Purpose in this POC |
+|---|---|
+| Helm | Kubernetes package manager used to install Kyverno. |
+| Helm repository | Location from which Helm downloads the Kyverno chart. |
+| Helm chart | Packaged installation templates and configuration for Kubernetes resources. |
+| `3.9.x` | Selected Kyverno Helm chart version range. |
+| Namespace | Logical grouping of Kubernetes resources; `kyverno` holds the policy engine components. |
+| `--wait --timeout 5m` | Waits for installation readiness, up to five minutes. |
+| Admission webhook | Allows Kyverno to evaluate Pod requests before they are admitted. |
+
 For a new installation:
 
 ```bash
@@ -160,11 +182,27 @@ kubectl get pods -n kyverno
 
 **Implementation:** [verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml).
 
+**What and why:** A ClusterPolicy is a cluster-scoped Kyverno policy. This policy defines which demo-app image references are checked and which signing identity is trusted. It enforces the signature requirement before matching Pods are admitted, even if a developer requests a Pod directly with kubectl.
+
+| Terminology | Purpose in this POC |
+|---|---|
+| ClusterPolicy | Applies policy rules across the cluster, subject to the rule's match criteria. |
+| Pod | Smallest deployable Kubernetes workload unit; contains one or more containers. |
+| Admission control | Evaluates resource requests before they are accepted by Kubernetes. |
+| Image signature | Cryptographic evidence that a trusted identity signed the image digest. |
+| Image digest | Immutable content identifier used to verify the exact image rather than trusting a mutable tag. |
+| Keyless attestor | Verifies signing evidence against the configured OIDC issuer and certificate subject. |
+| Sigstore bundle | Contains signing and verification evidence used by the configured policy. |
+| Rekor | Sigstore transparency log used for signing evidence. |
+| Enforce mode | Blocks matching requests that fail the policy instead of merely reporting violations. |
+
 ```bash
 kubectl apply -f policies/verify-image.yaml
 kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --timeout=2m
 kubectl get clusterpolicy verify-demo-app-signature
 ```
+
+The `kubectl apply` command registers the policy, `kubectl wait` waits for its Ready condition (up to two minutes), and `kubectl get clusterpolicy` displays its status.
 
 The ClusterPolicy checks Pod images matching this repository's GHCR image references, including tags and digests.
 
