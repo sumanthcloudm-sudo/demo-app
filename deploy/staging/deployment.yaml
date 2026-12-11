@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: demo-app
 spec:
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 0
   strategy:
     type: RollingUpdate
@@ -18,11 +18,11 @@ spec:
       labels:
         app: demo-app
       annotations:
-        gitops-source-sha: "3888b0177c44f85a09f157aef6b9534dc49e8c0a"
+        gitops-source-sha: "e77cb641c9f4e57190cc6c70e2b17a354f741219"
     spec:
       containers:
         - name: demo-app
-          image: ghcr.io/sumanthcloudm-sudo/demo-app@sha256:61fabc42eab66742f2bce4074f9eed489dbc59020946f9c7895f2cc02b1ee818
+          image: ghcr.io/sumanthcloudm-sudo/demo-app@sha256:bdc4041d87d2c4d1ee30fbfe6a4ecf5f640e39c3ebf2a6a3a5d5be97c7a01820
           ports:
             - name: http
               containerPort: 8080
