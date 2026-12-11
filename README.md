@@ -216,6 +216,61 @@ The ClusterPolicy checks Pod images matching this repository's GHCR image refere
 
 **Expected:** The policy is ready to enforce trusted signatures for the demo-app images. This policy is scoped to the sample application's registry path, not every image in the cluster.
 
+### Task 3.4 – Install Argo CD in kind (Preparation for POC 2)
+
+**What is Argo CD?** Argo CD is a GitOps continuous delivery tool for Kubernetes. It watches deployment manifests in Git, compares them with the resources running in Kubernetes and synchronizes the cluster with the desired configuration.
+
+**Why install Argo CD?** The kind cluster provides the Kubernetes environment, Kyverno enforces image signature security, and Argo CD automates application deployments. Installing Argo CD in the same local cluster prepares the environment for POC 2, where staging and PR previews are managed through Git without GitHub Actions deploying directly to Kubernetes.
+
+| Terminology | Purpose |
+|---|---|
+| kind | Provides the local Kubernetes cluster. |
+| Kyverno | Verifies trusted image signatures before matching Pods are admitted. |
+| Argo CD | Pulls deployment configuration from Git and reconciles Kubernetes resources. |
+| GitOps | Uses Git as the source of truth for application deployment. |
+| Application | Connects a Git repository and manifest path to a Kubernetes destination. |
+| ApplicationSet | Generates Applications automatically, including PR preview environments. |
+| Auto-sync | Applies changes from Git automatically. |
+| Pruning | Removes managed resources that are no longer declared in Git. |
+| Self-healing | Reconciles live configuration drift back to the desired Git state. |
+| argocd namespace | Contains the Argo CD components. |
+
+**Check whether Argo CD is already installed:**
+
+```bash
+kubectl config use-context kind-signing-demo
+kubectl get pods -n argocd
+```
+
+If Argo CD is not installed, run:
+
+```bash
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+```
+
+The first command creates the namespace; the second installs the Argo CD version used in POC 2.
+
+**Verify Argo CD is running:**
+
+```bash
+kubectl get pods -n argocd
+```
+
+Expected: Argo CD service Pods show Running with all containers Ready (for example, 1/1). Repeat the check if Pods are still starting.
+
+| Argo CD component | Purpose |
+|---|---|
+| argocd-server | Provides the dashboard and API. |
+| argocd-repo-server | Reads Git repositories and prepares deployment manifests. |
+| argocd-application-controller | Compares Git configuration with the live cluster and synchronizes Applications. |
+| argocd-applicationset-controller | Generates Applications from configured generators and templates. |
+| argocd-redis | Caches data used by Argo CD. |
+| argocd-dex-server | Supports external identity provider integration. |
+| argocd-notifications-controller | Handles configured Application notifications. |
+
+**Note:** Argo CD is not required for the POC 1 unsigned/signed image admission tests. This is a one-time installation in preparation for [POC 2](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/readme1.md), which contains the staging Application, GitOps auto-sync and PR preview configuration. Do not reinstall Argo CD if it is already running.
+
 ## Step 4 – Test and prepare the demo
 
 Run the tests after the Kyverno policy is ready. If repeating the demo, remove previous test Pods first:
@@ -274,4 +329,4 @@ The repository implementation has been reviewed. Live cluster test results and s
 
 ## Next – POC 2
 
-Reuse the existing signing-demo cluster and Kyverno policy for [POC 2: GitOps and Automatic PR Preview Environments](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/readme1.md). Argo CD installation, staging auto-sync, ApplicationSet and preview automation are covered in that document.
+Reuse the existing signing-demo cluster and Kyverno policy for [POC 2: GitOps and Automatic PR Preview Environments](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/readme1.md). Argo CD installation is introduced in Task 3.4 above; staging auto-sync, ApplicationSet and preview automation are covered in that document.
