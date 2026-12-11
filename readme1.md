@@ -74,8 +74,6 @@ kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
 ```
 
-Check readiness before proceeding:
-
 ```bash
 kubectl get pods -n argocd
 ```
