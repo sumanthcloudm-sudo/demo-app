@@ -139,24 +139,3 @@ gh pr list --state open --label preview
 kubectl get applications -n argocd
 kubectl get namespaces
 ```
-
-Close a disposable test PR (replace `78` with its actual number):
-
-```bash
-gh pr close 78
-```
-
-Monitor reconciliation in separate terminals:
-
-```bash
-kubectl get applications -n argocd -w
-kubectl get namespaces -w
-```
-
-Verify that the namespace is removed automatically:
-
-```bash
-kubectl get namespace pr-78
-```
-
-Expected result: `NotFound`. Do not manually delete the namespace during this test. The generator polls every 60 seconds; resource cleanup may take additional time.
