@@ -52,19 +52,9 @@ The repository contains a Java 21 sample HTTP application that listens on port 8
 
 The existing repository already contains the required files; there is no need to recreate them.
 
-### Task 1.3 – Configure GHCR authentication
+### Task 1.3 – Build and push the unsigned image
 
-Create a GitHub Personal Access Token (classic) with `write:packages` permission for an authorized account and set an expiration date.
-
-```bash
-docker login ghcr.io -u sumanthcloudm-sudo
-```
-
-Enter the PAT as the password when prompted. Replace the username if using another authorized GitHub account. Skip this step if already authenticated with sufficient permissions.
-
-Do not expose or commit the PAT to GitHub.
-
-### Task 1.4 – Build and push the unsigned image
+If not already authenticated to GHCR, run `docker login ghcr.io -u sumanthcloudm-sudo` (use your authorized GitHub username) and enter a classic PAT with `write:packages` permission when prompted. Never commit the token to GitHub.
 
 ```bash
 docker build -t demo-app:unsigned .
