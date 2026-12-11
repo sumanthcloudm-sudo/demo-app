@@ -3,9 +3,11 @@ kind: ApplicationSet
 metadata:
   name: demo-app-pr-previews
   namespace: argocd
+
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
+
   generators:
     - pullRequest:
         github:
@@ -16,31 +18,27 @@ spec:
             secretName: github-pr-token
             key: token
         requeueAfterSeconds: 60
+
   template:
     metadata:
       name: 'demo-app-pr-{{.number}}'
+      annotations:
+        argocd.argoproj.io/compare-options: "ServerSideDiff=true,IncludeMutationWebhook=true"
       finalizers:
         - resources-finalizer.argocd.argoproj.io
-      labels:
-        environment: preview
-        project: demo-app
-        pr-number: '{{.number}}'
-        managed-by: argocd
-        team: devops
-      annotations:
-        description: Automated GitOps Preview Environment
-        pull-request-url: "https://github.com/sumanthcloudm-sudo/demo-app/pull/{{.number}}"
-        branch: '{{.branch}}'
-        purpose: PR validation and testing
+
     spec:
       project: default
+
       source:
         repoURL: https://github.com/sumanthcloudm-sudo/demo-app.git
         targetRevision: '{{.head_sha}}'
         path: deploy/staging
+
       destination:
         server: https://kubernetes.default.svc
         namespace: 'pr-{{.number}}'
+
       syncPolicy:
         automated:
           prune: true
