@@ -4,7 +4,7 @@
 
 This Proof of Concept (POC) demonstrates pull-based GitOps deployment using Argo CD and automated pull request preview environments on the existing local Kubernetes `kind` cluster from POC 1.
 
-All implementation scripts, configuration files and repository details are available in the shared folder.
+Implementation files and the automation script are available in the [GitHub repository](https://github.com/sumanthcloudm-sudo/demo-app). Direct file links are listed below.
 
 ## 2. Implementation Steps
 
@@ -21,10 +21,10 @@ All implementation scripts, configuration files and repository details are avail
 
 **Configuration Files:**
 
-- `deploy/staging/deployment.yaml`
-- `deploy/staging/service.yaml`
+- [deploy/staging/deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml)
+- [deploy/staging/service.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/service.yaml)
 
-**Reference:** Step 1 files and repository details in the shared folder.
+**Reference:** [Staging manifests](https://github.com/sumanthcloudm-sudo/demo-app/tree/main/deploy/staging).
 
 ### Step 2 – Install Argo CD and Configure Staging Auto-Sync
 
@@ -41,9 +41,9 @@ All implementation scripts, configuration files and repository details are avail
 
 **Configuration File:**
 
-- `argocd/staging-application.yaml`
+- [argocd/staging-application.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/staging-application.yaml)
 
-**Reference:** Step 2 installation scripts and configuration files in the shared folder.
+**Reference:** [argocd/staging-application.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/staging-application.yaml).
 
 ### Step 3 – Configure Automated PR Preview Environments
 
@@ -61,20 +61,23 @@ All implementation scripts, configuration files and repository details are avail
 
 **Configuration and Automation Files:**
 
-- `argocd/pr-previews.yaml`
-- `preview.sh`
+- [argocd/pr-previews.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/pr-previews.yaml)
+- [preview.sh](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/preview.sh)
 
-**Reference:** Step 3 scripts and configuration files in the shared folder.
+**Reference:** [argocd/pr-previews.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/pr-previews.yaml) and [preview.sh](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/preview.sh).
+
+The ApplicationSet polls GitHub every 60 seconds for open PRs labeled `preview`. Preview namespaces use the format `pr-<number>` and deploy the signed application configuration from `main`, not unmerged PR code. Namespace tracking metadata and a resource deletion finalizer are configured; automatic namespace deletion must still be validated in the local cluster.
 
 ## 3. Implementation Reference
 
-| Step | Implementation | Location |
+| Step | Implementation | Direct GitHub Link |
 |---|---|---|
-| Step 1 | Git repository setup | Shared folder |
-| Step 2 | Argo CD installation and staging auto-sync | Shared folder |
-| Step 3 | ApplicationSet and preview environments | Shared folder |
-| Automation | Preview environment automation script | Shared folder |
-| Repository | GitHub source repository | Shared folder |
+| Step 1 | Kubernetes Deployment configuration | [deploy/staging/deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml) |
+| Step 1 | Kubernetes Service configuration | [deploy/staging/service.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/service.yaml) |
+| Step 2 | Argo CD staging application and auto-sync | [argocd/staging-application.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/staging-application.yaml) |
+| Step 3 | ApplicationSet and automatic PR preview environments | [argocd/pr-previews.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/pr-previews.yaml) |
+| Automation | PR-based replica scaling and deployment automation | [preview.sh](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/preview.sh) |
+| Repository | POC source repository | [demo-app](https://github.com/sumanthcloudm-sudo/demo-app) |
 
 ## 4. Prerequisites
 
@@ -113,4 +116,47 @@ GitHub Actions must not directly deploy resources using `kubectl apply`.
 - Preview automation script.
 - Implementation documentation.
 
-All deliverables are maintained in the shared folder for implementation, verification and demonstration.
+The YAML manifests and automation script are maintained in the GitHub repository for implementation, verification and demonstration.
+
+## 8. Validation Status
+
+| Task | Status |
+|---|---|
+| Kubernetes Deployment and Service manifests | Available in GitHub |
+| Argo CD staging Application | Available in GitHub |
+| ApplicationSet PR preview configuration | Available in GitHub |
+| Preview automation script | Published to GitHub |
+| Staging auto-sync within three minutes | Local validation required |
+| Automatic namespace deletion after PR closure | Local validation required |
+| End-to-end demo | Pending final validation |
+
+### Validate automatic PR cleanup
+
+From the repository root, list eligible PRs and existing preview environments:
+
+```bash
+gh pr list --state open --label preview
+kubectl get applications -n argocd
+kubectl get namespaces
+```
+
+Close a disposable test PR (replace `78` with its actual number):
+
+```bash
+gh pr close 78
+```
+
+Monitor reconciliation in separate terminals:
+
+```bash
+kubectl get applications -n argocd -w
+kubectl get namespaces -w
+```
+
+Verify that the namespace is removed automatically:
+
+```bash
+kubectl get namespace pr-78
+```
+
+Expected result: `NotFound`. Do not manually delete the namespace during this test. The generator polls every 60 seconds; resource cleanup may take additional time.
