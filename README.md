@@ -1,4 +1,4 @@
-# Container Image Signing and Kubernetes Security
+# POC 1: Container Image Signing and Kubernetes Security
 
 ## Objective
 
