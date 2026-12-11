@@ -24,7 +24,7 @@ public class DemoApp {
         });
 
         server.start();
-        System.out.println("Server running on port 8080");
+        System.out.println("DemoApp preview test");
     }
 }
 
