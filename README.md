@@ -54,6 +54,19 @@ The existing repository already contains the required files; there is no need to
 
 ### Task 1.3 – Build and push the unsigned image
 
+**What and why:** Docker packages the sample Java application and its runtime into a portable container image. GHCR stores that image so Kubernetes can retrieve it later. We deliberately publish the unsigned image from the laptop without Cosign signing to provide a negative test case for Kyverno in Step 4.
+
+| Terminology | What it is and why we use it |
+|---|---|
+| Docker | Tool for building and running container images. |
+| Dockerfile | Instructions for compiling and packaging the Java application. |
+| Container image | Packaged application, runtime and dependencies that a container runs from. |
+| GHCR (GitHub Container Registry) | Registry at `ghcr.io` that stores and distributes container images. |
+| PAT (Personal Access Token) | Credential used to authenticate the developer to GHCR for image publishing. |
+| Image tag | Readable image reference, such as `:unsigned` or `:signed`; a tag can point to a different digest later. |
+| Unsigned image | Image without the required trusted signature; used to prove Kyverno rejects it. |
+| Image digest | Content-based identifier, such as `sha256:...`, used to identify the exact image. |
+
 If not already authenticated to GHCR, run `docker login ghcr.io -u sumanthcloudm-sudo` (use your authorized GitHub username) and enter a classic PAT with `write:packages` permission when prompted. Never commit the token to GitHub.
 
 ```bash
@@ -62,17 +75,45 @@ docker tag demo-app:unsigned ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
+**Command purpose:** `docker build` creates the image from the Dockerfile, `docker tag` assigns its GHCR reference, and `docker push` uploads it to the registry.
+
 **Expected:** The unsigned image is published to GHCR. Do not sign this image. Record its digest for comparison with the signed image.
 
 ## Step 2 – Configure automated image signing in GitHub Actions
 
 ### Task 2.1 – Trigger the workflow
 
+**What and why:** GitHub Actions is a CI/CD automation service integrated with GitHub. Instead of manually building and signing every release, we define a repeatable workflow that runs when changes reach the trusted `main` branch.
+
+| Terminology | What it is and why we use it |
+|---|---|
+| Workflow | YAML-defined automation in `.github/workflows/` that describes when and how jobs execute. |
+| Trigger | Event that starts a workflow; here a push to main or manual workflow dispatch. |
+| Runner | Execution environment that performs the workflow tasks; this workflow uses a GitHub-hosted Ubuntu runner. |
+| Job | Group of steps executed by a runner; here `build-sign-verify`. |
+| Step | Individual action or command inside a job. |
+| Commit SHA | Identifier of the source revision, used to associate the built image with its source code. |
+
 The [build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml) workflow is already configured to run on pushes to `main`.
 
 Merge a code change into `main` using GitHub, or open [Build Sign and Verify Docker Image](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml), select **Run workflow**, choose `main` and run it.
 
 ### Task 2.2 – Build, publish and sign the image
+
+**What and why:** The runner builds an image, publishes it to GHCR and uses Cosign to create a cryptographic signature tied to the published image digest. Keyless signing uses the GitHub workflow's short-lived identity instead of a permanent private signing key. This gives Kyverno a specific trusted identity to verify before admitting the image.
+
+| Terminology | What it is and why we use it |
+|---|---|
+| Docker Buildx | Docker build tooling used by the runner to build and publish the image. |
+| GITHUB_TOKEN | Automatically supplied workflow credential used to publish packages and update repository contents with the configured permissions. |
+| Sigstore | Open-source ecosystem for signing and verifying software artifacts. |
+| Cosign | Sigstore tool that signs container images and verifies their signatures. |
+| OIDC (OpenID Connect) | Identity protocol through which GitHub supplies a short-lived token identifying the running workflow. |
+| Keyless signing | Uses an ephemeral signing key and a short-lived identity certificate rather than maintaining a permanent signing key. |
+| Fulcio | Sigstore certificate authority that issues short-lived signing certificates after validating the signing identity. |
+| Rekor | Sigstore transparency log that records signing evidence. |
+| Signed image | Image whose digest has a cryptographic signature from a signing identity. |
+| GitOps manifest | Deployment YAML updated with the verified image digest so Argo CD can deploy it in POC 2. |
 
 The GitHub Actions runner automatically:
 
@@ -87,6 +128,16 @@ The GitHub Actions runner automatically:
 The workflow has `id-token: write` and `packages: write` permissions for keyless signing and registry publishing. It also has `contents: write` for the GitOps manifest update. No private signing key is stored in GitHub Secrets.
 
 ### Task 2.3 – Verify workflow execution
+
+**What and why:** Signing produces evidence of who signed an image digest. Verification checks that evidence against the expected trusted identity and digest. This prevents the workflow from treating an image as trusted simply because its tag is named `:signed`. The verification identity is also used by Kyverno in Step 3.
+
+| Terminology | What it is and why we use it |
+|---|---|
+| `cosign sign` | Creates a signature for the published image digest. |
+| `cosign verify` | Verifies the signature and the required signing identity for the image. |
+| OIDC issuer | Identity provider that issued the workflow's OIDC token; the expected issuer is GitHub Actions. |
+| Certificate subject | Expected identity of this repository's signing workflow running on main. |
+| Digest verification | Ensures signing evidence corresponds to the exact image content rather than only a mutable tag. |
 
 Open [GitHub Actions](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml), select the run and open the `build-sign-verify` job.
 
