@@ -150,6 +150,8 @@ kubectl config use-context kind-signing-demo
 kubectl get nodes
 ```
 
+**Relationship to Argo CD:** kind provides the local Kubernetes cluster. Argo CD will be installed inside this cluster in Task 3.4 to enable GitOps continuous delivery for POC 2; Kyverno provides image signature enforcement independently.
+
 ### Task 3.2 – Install Kyverno
 
 **What and why:** Kyverno is a Kubernetes-native policy engine. Its admission webhook checks requests before Kubernetes accepts resources. In this POC, it acts as the security gatekeeper that blocks demo-app images without a trusted signature.
@@ -221,6 +223,10 @@ The ClusterPolicy checks Pod images matching this repository's GHCR image refere
 **What is Argo CD?** Argo CD is a GitOps continuous delivery tool for Kubernetes. It watches deployment manifests in Git, compares them with the resources running in Kubernetes and synchronizes the cluster with the desired configuration.
 
 **Why install Argo CD?** The kind cluster provides the Kubernetes environment, Kyverno enforces image signature security, and Argo CD automates application deployments. Installing Argo CD in the same local cluster prepares the environment for POC 2, where staging and PR previews are managed through Git without GitHub Actions deploying directly to Kubernetes.
+
+**Why Argo CD runs inside kind:** kind creates the Kubernetes cluster but does not provide continuous delivery from Git by itself. Kubernetes runs the workloads; Argo CD runs as a set of Pods inside that cluster (in the `argocd` namespace) and continuously compares the desired configuration in GitHub with the actual resources in Kubernetes. It uses the Kubernetes API to reconcile differences. This is why Argo CD is installed only after the kind cluster is available. It is not another Kubernetes cluster and does not replace kind, kubectl or Kyverno. For this local POC, hosting Argo CD in the same cluster avoids a separate management cluster or cloud service.
+
+**How they work together:** GitHub Actions builds, signs and verifies the image and updates Git → Argo CD reads the deployment configuration from Git and requests changes through the Kubernetes API → Kyverno verifies the applicable image signatures during admission → Kubernetes inside kind runs the admitted Pods. The staging and PR preview configurations are introduced in POC 2.
 
 | Terminology | Purpose |
 |---|---|
