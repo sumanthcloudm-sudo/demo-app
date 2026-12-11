@@ -1,4 +1,4 @@
-# AccIDion – POC 2: GitOps and Automatic PR Preview Environments
+# POC 2: GitOps and Automatic PR Preview Environments
 
 ## Objective
 
