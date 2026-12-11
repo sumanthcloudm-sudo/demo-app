@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout source code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -66,29 +68,62 @@ jobs:
       - name: Update GitOps deployment
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
+          BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
         run: |
+          set -euo pipefail
+
           git fetch origin main
 
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
-            echo "Newer commit detected."
-            exit 1
+              echo "Newer commit detected."
+              exit 1
           fi
 
           FILE="deploy/staging/deployment.yaml"
           IMAGE="ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST}"
 
-          grep -q 'gitops-source-sha:' "$FILE"
-
+          # Update signed image digest
           sed -i "s|image: ghcr.io/sumanthcloudm-sudo/demo-app.*|image: ${IMAGE}|" "$FILE"
+
+          # Update source commit annotation
+          grep -q 'gitops-source-sha:' "$FILE"
 
           sed -i "s|gitops-source-sha:.*|gitops-source-sha: \"${GITHUB_SHA}\"|" "$FILE"
 
+          # Automatically calculate replicas
+          set -o pipefail
+
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+              CHANGED_FILES=$(git diff --name-only -M -z \
+                  "$BEFORE_SHA" "$GITHUB_SHA" \
+                  | python3 -c 'import sys; print(sys.stdin.buffer.read().count(b"\0"))')
+
+              echo "Changed files: $CHANGED_FILES"
+
+              if (( CHANGED_FILES > 0 )); then
+                  grep -Eq '^  replicas: [0-9]+$' "$FILE"
+
+                  sed -i -E "s/^  replicas: [0-9]+$/  replicas: ${CHANGED_FILES}/" "$FILE"
+
+                  echo "Automatically assigned replicas: $CHANGED_FILES"
+              fi
+          fi
+
+          # Configure Git identity
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+          # Commit updated deployment
           git add "$FILE"
+
+          if git diff --cached --quiet; then
+              echo "Deployment is already up to date."
+              exit 0
+          fi
 
           git commit -m "Deploy signed image for ${GITHUB_SHA}"
 
           git push origin HEAD:main
+
 
