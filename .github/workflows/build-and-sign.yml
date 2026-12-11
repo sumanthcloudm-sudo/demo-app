@@ -68,7 +68,6 @@ jobs:
       - name: Update GitOps deployment
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
-          BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
@@ -91,24 +90,9 @@ jobs:
 
           sed -i "s|gitops-source-sha:.*|gitops-source-sha: \"${GITHUB_SHA}\"|" "$FILE"
 
-          # Automatically calculate replicas
-          set -o pipefail
-
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-              CHANGED_FILES=$(git diff --name-only -M -z \
-                  "$BEFORE_SHA" "$GITHUB_SHA" \
-                  | python3 -c 'import sys; print(sys.stdin.buffer.read().count(b"\0"))')
-
-              echo "Changed files: $CHANGED_FILES"
-
-              if (( CHANGED_FILES > 0 )); then
-                  grep -Eq '^  replicas: [0-9]+$' "$FILE"
-
-                  sed -i -E "s/^  replicas: [0-9]+$/  replicas: ${CHANGED_FILES}/" "$FILE"
-
-                  echo "Automatically assigned replicas: $CHANGED_FILES"
-              fi
-          fi
+          # Display configured replicas
+          echo "Configured deployment replicas:"
+          grep 'replicas:' "$FILE"
 
           # Configure Git identity
           git config user.name "github-actions[bot]"
@@ -125,5 +109,6 @@ jobs:
           git commit -m "Deploy signed image for ${GITHUB_SHA}"
 
           git push origin HEAD:main
+
 
 
