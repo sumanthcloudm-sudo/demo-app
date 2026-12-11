@@ -217,28 +217,6 @@ Assume four open PRs numbered 75, 76, 77 and 78, all labeled `preview`.
 
 **Important:** Staging and every preview use the same deployment manifest, so four eligible PRs mean four replicas in each of the five environments (20 desired application replicas in total). Replica updates require running the script; ApplicationSet independently manages preview Applications. If no PRs are eligible, the script exits without scaling the deployment to zero.
 
-### Task 4.5 – Verify the selected preview
-
-In another terminal, use the PR number printed by the script (78 below is an example):
-
-```bash
-PR_NUMBER=78
-kubectl get application "demo-app-pr-$PR_NUMBER" -n argocd
-kubectl get deployment demo-app -n "pr-$PR_NUMBER"
-kubectl get pods -n "pr-$PR_NUMBER"
-kubectl get service demo-app -n "pr-$PR_NUMBER"
-```
-
-Expected: the Application is Synced/Healthy, the Deployment has the configured replicas and the Pods are ready. Check [GitHub Actions](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml) if the image update is delayed.
-
-For manual dashboard access, if needed, open a separate terminal:
-
-```bash
-kubectl port-forward -n argocd --address 127.0.0.1 svc/argocd-server 8080:443
-```
-
-Open `https://localhost:8080` for the default TLS-enabled Argo CD server (or `http://localhost:8080` if the local server is already configured for HTTP). Use the authorized Argo CD account. Stop port forwarding with Ctrl+C. The script also keeps its own port forwarding alive until interrupted.
-
 ## Implementation status and demo checklist
 
 | Task | Status |
