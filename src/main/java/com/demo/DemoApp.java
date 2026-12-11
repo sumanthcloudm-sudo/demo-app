@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 
 public class DemoApp { 
     int i=0;
+    int j=0;
+    int k=0;
     public static void main(String[] args) throws Exception {
         HttpServer server = HttpServer.create(
                 new InetSocketAddress(8080), 0);
