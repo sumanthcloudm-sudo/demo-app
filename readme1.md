@@ -78,8 +78,6 @@ Check readiness before proceeding:
 
 ```bash
 kubectl get pods -n argocd
-kubectl rollout status deployment/argocd-applicationset-controller -n argocd --timeout=300s
-kubectl rollout status deployment/argocd-repo-server -n argocd --timeout=300s
 ```
 
 ### Task 2.3 – Register the staging Application
