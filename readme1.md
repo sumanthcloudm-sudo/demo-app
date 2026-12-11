@@ -175,7 +175,7 @@ kubectl config use-context kind-signing-demo
 
 Ensure GitHub CLI is authenticated, there are no unrelated staged or tracked changes, and at least one open PR has the `preview` label. The script commits tracked changes and pushes to main, so repository write permission and sufficient cluster capacity are required.
 
-### Task 4.2 – Automatically select the latest PR (default)
+### Task 4.2 – Automatically select the latest PR
 
 ```bash
 bash preview.sh
