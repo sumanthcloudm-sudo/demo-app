@@ -209,6 +209,23 @@ Assume four open PRs numbered 75, 76, 77 and 78, all labeled `preview`.
 
 **Important:** Staging and every preview use the same deployment manifest, so four eligible PRs mean four replicas in each of the five environments (20 desired application replicas in total). Replica updates require running the script; ApplicationSet independently manages preview Applications. If no PRs are eligible, the script exits without scaling the deployment to zero.
 
+### Task 4.4 – Day 5 Demo Validation
+
+**Test 1 – Automatic Preview Creation**
+
+- Open a new test pull request in [GitHub](https://github.com/sumanthcloudm-sudo/demo-app/pulls) and assign the `preview` label.
+- Allow the ApplicationSet to detect the PR during its 60-second polling cycle, without running `preview.sh`.
+- Verify that Argo CD creates the corresponding Application (`demo-app-pr-<number>`), namespace (`pr-<number>`) and application Pods.
+- Confirm that the Application is Synced and Healthy in the Argo CD dashboard.
+
+**Test 2 – Automatic Preview Cleanup**
+
+- Close the same test pull request in GitHub.
+- Allow the ApplicationSet to reconcile and clean up the preview resources.
+- Confirm that the corresponding Application, namespace and Pods are automatically deleted. Namespace deletion may take additional time after PR discovery.
+
+Both tests must work without manually deploying or deleting Kubernetes application resources. The `preview.sh` script is an additional automation feature and is not required for ApplicationSet preview creation or cleanup. Record the actual demo results after testing on the local cluster.
+
 ## Implementation status and demo checklist
 
 | Task | Status |
