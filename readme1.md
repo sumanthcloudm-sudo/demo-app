@@ -169,23 +169,11 @@ The configuration uses the GitHub Pull Request Generator, filters open PRs label
 
 ```bash
 git switch main
-git pull --rebase origin main
 git status --short
-kubectl config current-context
-gh auth status
-gh pr list --state open --label preview
+kubectl config use-context kind-signing-demo
 ```
 
-Confirm the context is `kind-signing-demo` and there are no unrelated staged or tracked changes. The script uses `git add -u` and commits tracked changes before pushing to main; it needs write permission and sufficient cluster capacity. It does not automatically label PRs.
-
-The existing script opens the dashboard using HTTP via loopback port forwarding and Windows PowerShell. Check whether the local Argo CD server has the matching HTTP setting:
-
-```bash
-kubectl get configmap argocd-cmd-params-cm -n argocd -o jsonpath='{.data.server\.insecure}'
-echo
-```
-
-If this is not `true`, the default TLS-enabled server may not work with the script's HTTP dashboard check. Use the manual HTTPS dashboard access below or have the local POC administrator review the dashboard configuration. Do not disable TLS on shared or production environments just to run this POC.
+Ensure GitHub CLI is authenticated, there are no unrelated staged or tracked changes, and at least one open PR has the `preview` label. The script commits tracked changes and pushes to main, so repository write permission and sufficient cluster capacity are required.
 
 ### Task 4.2 – Automatically select the latest PR (default)
 
