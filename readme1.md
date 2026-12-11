@@ -1,88 +1,116 @@
-# POC 2 – GitOps and Automatic PR Previews
+# AccIDion – POC 2: GitOps and Automated Preview Environments
 
-## 1. Repository structure
+## 1. Overview
 
-```text
-deploy/staging/
-  deployment.yaml
-  service.yaml
-argocd/
-  staging-application.yaml
-  pr-previews.yaml
-```
+This Proof of Concept (POC) demonstrates pull-based GitOps deployment using Argo CD and automated pull request preview environments on the existing local Kubernetes `kind` cluster from POC 1.
 
-The Deployment uses the verified signed image from POC 1. GitHub Actions updates its image digest after Cosign verification.
+All implementation scripts, configuration files and repository details are available in the shared folder.
 
-## 2. Argo CD staging auto-sync
+## 2. Implementation Steps
 
-Prerequisites: POC 1 cluster and Kyverno policy, Docker, kubectl, Git and GitHub CLI. Run from the repository root in Bash/WSL.
+### Step 1 – Organize the Git Repository Structure
 
-```bash
-# Create the cluster only if it does not already exist
-kind create cluster --name signing-demo --image kindest/node:v1.35.0 --wait 2m
-kubectl config use-context kind-signing-demo
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side \
-  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
-kubectl get pods -n argocd
-# Apply after Argo CD is ready
-kubectl apply -f argocd/staging-application.yaml
-kubectl get applications -n argocd
-kubectl get pods -n staging
-```
+**Objective:** Prepare the Git repository with Kubernetes deployment configurations required for GitOps.
 
-The staging Application tracks `main` with automatic sync, pruning and self-healing enabled. As a quick test, commit a replica change from 1 to 2 to `main` and monitor `kubectl get pods -n staging -w`. Argo CD normally detects Git changes within its polling interval.
+**Activities:**
 
-## 3. Automatic PR preview environments
+- Organize the Git repository structure.
+- Prepare Kubernetes deployment and service configurations.
+- Configure the staging deployment directory.
+- Commit and push the configuration files to GitHub.
 
-Create a GitHub PAT with repository read access (Pull requests: read for a fine-grained token). Store it securely in the cluster:
+**Configuration Files:**
 
-```bash
-read -rsp 'GitHub PR token: ' GITHUB_PR_TOKEN; echo
-kubectl create secret generic github-pr-token -n argocd \
-  --from-literal=token="$GITHUB_PR_TOKEN" --dry-run=client -o yaml | kubectl apply -f -
-unset GITHUB_PR_TOKEN
-kubectl apply -f argocd/pr-previews.yaml
-gh auth login
-```
+- `deploy/staging/deployment.yaml`
+- `deploy/staging/service.yaml`
 
-The ApplicationSet uses the GitHub pullRequest generator, the `preview` label, a 60-second polling interval and `CreateNamespace=true`. Each eligible PR gets its own `pr-<number>` namespace. Applications track `main`, not unmerged PR code.
+**Reference:** Step 1 files and repository details in the shared folder.
 
-### Verify the Argo CD token assignment
+### Step 2 – Install Argo CD and Configure Staging Auto-Sync
 
-Check the ApplicationSet token reference, confirm the Secret contains a non-empty `token` key without exposing its value, and inspect reconciliation logs:
+**Objective:** Implement automated pull-based deployment from GitHub to the Kubernetes cluster.
 
-```bash
-kubectl get applicationset demo-app-pr-previews -n argocd \
-  -o jsonpath='{.spec.generators[0].pullRequest.github.tokenRef}'; echo
-kubectl get secret github-pr-token -n argocd \
-  -o go-template='{{if index .data "token"}}Token key present{{else}}Token key missing or empty{{end}}{{"\n"}}'
-kubectl logs -n argocd deployment/argocd-applicationset-controller --since=5m
-```
+**Activities:**
 
-Expected token reference: `github-pr-token`, key `token`. A present key does not prove the PAT is valid. Check controller logs for authentication errors and GitHub token settings for expiration; rotate the Secret using the setup command above if needed. Never print or commit the token.
+- Install Argo CD in the existing `kind` cluster.
+- Configure GitHub repository connectivity.
+- Configure the staging application.
+- Enable automatic synchronization, pruning and self-healing.
+- Verify application deployment and Pod readiness.
+- Access the Argo CD dashboard.
 
-## 4. Single-command PR-based replica automation
+**Configuration File:**
 
-The locally configured `preview.sh` detects open preview PRs, selects the highest PR number by default, writes the PR count to `deploy/staging/deployment.yaml`, commits and pushes tracked changes to `main`, waits for the signed deployment and ready Pods, and opens the dashboard. GitHub Actions preserves the assigned replica count.
+- `argocd/staging-application.yaml`
 
-```bash
-# From main, with the local preview.sh already configured
-git switch main
-bash preview.sh       # Auto-select the latest open preview PR
-bash preview.sh 76    # Override the selection with PR-76
-```
+**Reference:** Step 2 installation scripts and configuration files in the shared folder.
 
-The optional PR argument overrides only the selected namespace/dashboard. The script validates that the supplied PR is open and labeled `preview`; an invalid selection exits with an error. Replica assignment still uses the total open preview PR count. With PRs #75–#78 open, the default selects `pr-78`, while `bash preview.sh 76` selects `pr-76`; both request four replicas per environment.
+### Step 3 – Configure Automated PR Preview Environments
 
-Example: four open PRs (#75–#78), all labeled `preview`, produce `replicas: 4` and select namespace `pr-78`. The optional automatic-labeling block in the local script labels otherwise unlabeled open PRs.
+**Objective:** Automatically provision and clean up temporary preview environments based on GitHub pull requests.
 
-```bash
-gh pr list --state open --label preview
-kubectl get applications -n argocd
-kubectl get all -n pr-78
-```
+**Activities:**
 
-Closing a PR removes it from the preview count. Run `bash preview.sh` again to update replicas. The shared manifest applies the count to staging and every preview namespace; four PRs do not mean four Pods cluster-wide.
+- Configure Argo CD ApplicationSet.
+- Configure the Pull Request Generator.
+- Identify open pull requests with the `preview` label.
+- Automatically create isolated preview environments.
+- Verify application deployment and Pod readiness.
+- Automatically remove preview applications and resources when pull requests are closed.
+- Verify the configured namespace cleanup mechanism.
 
-**Setup note:** `preview.sh` is currently maintained locally and is not included in the repository. Keep a copy of the configured script to run Step 4 on another machine. The script changes tracked files and pushes to `main`; sufficient GitHub permissions and cluster capacity are required.
+**Configuration and Automation Files:**
+
+- `argocd/pr-previews.yaml`
+- `preview.sh`
+
+**Reference:** Step 3 scripts and configuration files in the shared folder.
+
+## 3. Implementation Reference
+
+| Step | Implementation | Location |
+|---|---|---|
+| Step 1 | Git repository setup | Shared folder |
+| Step 2 | Argo CD installation and staging auto-sync | Shared folder |
+| Step 3 | ApplicationSet and preview environments | Shared folder |
+| Automation | Preview environment automation script | Shared folder |
+| Repository | GitHub source repository | Shared folder |
+
+## 4. Prerequisites
+
+- Existing `kind` cluster from POC 1
+- Docker
+- Kubernetes CLI (kubectl)
+- Git
+- GitHub CLI (gh)
+- Bash
+- GitHub repository access
+
+## 5. GitOps Workflow
+
+Developer → GitHub Repository → Argo CD → Kubernetes Cluster
+
+Git is maintained as the single source of truth. Argo CD automatically pulls deployment configurations from GitHub and synchronizes the Kubernetes cluster.
+
+GitHub Actions must not directly deploy resources using `kubectl apply`.
+
+## 6. Expected Outcomes
+
+- Automated staging deployment.
+- Pull-based GitOps implementation.
+- Automated PR preview environment creation.
+- Isolated preview namespaces.
+- Automatic preview environment cleanup.
+- Application health and synchronization verification.
+- Reduced manual deployment activities.
+
+## 7. Deliverables
+
+- Git repository structure.
+- Kubernetes deployment configurations.
+- Argo CD installation and configuration scripts.
+- ApplicationSet configuration.
+- Preview automation script.
+- Implementation documentation.
+
+All deliverables are maintained in the shared folder for implementation, verification and demonstration.
