@@ -183,6 +183,8 @@ bash preview.sh
 
 The script fetches all open PRs labeled `preview`, sorts PR numbers in descending order and selects the highest PR number automatically. No PR number needs to be entered.
 
+Once the selected preview environment is ready, the script automatically opens its Application in the Argo CD dashboard. In the dashboard, verify that the preview Application (`demo-app-pr-<number>`) has been created in the corresponding `pr-<number>` namespace, the Sync Status is **Synced**, the Health Status is **Healthy**, and the expected number of replicas is running. Keep the terminal open while viewing the dashboard; press Ctrl+C to stop port forwarding when finished.
+
 ### Example behavior
 
 Assume four open PRs numbered 75, 76, 77 and 78, all labeled `preview`.
