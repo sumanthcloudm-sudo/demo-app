@@ -68,6 +68,40 @@ Implementation files and the automation script are available in the [GitHub repo
 
 The ApplicationSet polls GitHub every 60 seconds for open PRs labeled `preview`. Preview namespaces use the format `pr-<number>` and deploy the signed application configuration from `main`, not unmerged PR code. Namespace tracking metadata and a resource deletion finalizer are configured; automatic namespace deletion must still be validated in the local cluster.
 
+### GitHub Authentication and Personal Access Token (PAT)
+
+Configured the Argo CD ApplicationSet Pull Request Generator to authenticate with GitHub using a Personal Access Token (PAT) referenced through a Kubernetes Secret. This allows Argo CD to read open pull requests and identify those labeled `preview`.
+
+| Configuration | Details |
+|---|---|
+| Credential type | GitHub PAT for PR discovery |
+| Repository | `sumanthcloudm-sudo/demo-app` |
+| Kubernetes namespace | `argocd` |
+| Secret name | `github-pr-token` |
+| Secret key | `token` |
+| Required access | Repository access and Pull requests: Read (fine-grained PAT) |
+| Consumer | Argo CD ApplicationSet controller |
+| Configuration reference | [pr-previews.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/argocd/pr-previews.yaml) |
+
+The ApplicationSet references the credential as follows:
+
+```yaml
+tokenRef:
+  secretName: github-pr-token
+  key: token
+```
+
+**Credential tracking and security:** The GitHub PAT value must remain in the Kubernetes Secret and must not be committed to GitHub, included in documentation or printed in logs. This PAT is for GitHub API access; it is not an Argo CD login/API token. The staging Application does not explicitly reference this PAT.
+
+To verify the Secret exists and check the ApplicationSet without displaying the token value, run:
+
+```bash
+kubectl get secret github-pr-token -n argocd
+kubectl get applicationset demo-app-pr-previews -n argocd
+```
+
+The token reference is verified in the GitHub configuration. The actual Secret, PAT owner, granted permissions, expiration date and any separately issued Argo CD API tokens must be verified locally or by the authorized administrator. Record only non-secret ownership and expiry metadata for rotation or revocation; prefer a dedicated, least-privilege credential rather than a developer's personal token for a shared environment.
+
 ## 3. Implementation Reference
 
 | Step | Implementation | Direct GitHub Link |
@@ -126,6 +160,7 @@ The YAML manifests and automation script are maintained in the GitHub repository
 | Argo CD staging Application | Available in GitHub |
 | ApplicationSet PR preview configuration | Available in GitHub |
 | Preview automation script | Published to GitHub |
+| GitHub PAT / Argo CD Secret reference | Configured in ApplicationSet; live credential verification required |
 | Staging auto-sync within three minutes | Local validation required |
 | Automatic namespace deletion after PR closure | Local validation required |
 | End-to-end demo | Pending final validation |
