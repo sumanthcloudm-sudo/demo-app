@@ -1,146 +1,206 @@
-# Container signing and Argo CD on kind
+# POC 1: Container Image Signing and Kubernetes Security
 
-This proof of concept (POC) shows how a local Kubernetes cluster decides which Java app image it can run. You publish one image from your laptop and GitHub Actions signs a second image. When you ask Kubernetes to run them, Kyverno checks who signed each image. It rejects the unsigned image and admits the one signed by this repository’s workflow on `main`.
+## Objective
 
-If you are starting on a fresh laptop, follow the numbered steps. If your POC 1 cluster is already running and you want to install or check Argo CD, start at [Argo CD inside the kind cluster](#argo-cd-inside-the-kind-cluster).
+Demonstrate secure container delivery using GitHub Actions, Cosign keyless signing and Kyverno admission control on a local Kubernetes kind cluster. The sample Java application is published to GitHub Container Registry (GHCR) with two tags:
 
-## What runs where
-### Build, publish, and sign the image
+- `demo-app:unsigned` – built and pushed directly from the developer's laptop.
+- `demo-app:signed` – built, published, signed and verified by GitHub Actions.
 
-| Tool | What it is | Where and why this POC uses it |
-| --- | --- | --- |
-| Git | A tool that records changes to files. | Git tracks the commit that triggered the build. Merging a pull request on GitHub updates `main` and starts the signing workflow. |
-| GitHub | The service that hosts this Git repository. | It keeps the Java code, build instructions, signing workflow, and Kubernetes configuration together so the team can review changes. |
-| Docker | Software for building images and running containers. | On your laptop it builds the unsigned image and runs the kind cluster. On the GitHub runner it builds the image that will be signed. |
-| Dockerfile | A file of build instructions that Docker follows. | The [Dockerfile](Dockerfile) compiles the Java app and packages it with the Java runtime so the image can run in Kubernetes. |
-| GitHub Container Registry (GHCR) | A service for storing and downloading container images. | Your laptop and the workflow upload images to `ghcr.io`. The cluster downloads the image requested for each test. |
-| GitHub Actions | GitHub’s service for automating tasks. | A **workflow** is the set of instructions. A **runner** is the machine that executes them. The signing policy trusts this repository’s workflow on `main`. |
-| Cosign | A tool that creates and verifies digital signatures. | The GitHub runner uses Cosign to sign the published image digest and verify that signature in the same job. |
-| OpenID Connect (OIDC) | A standard for proving identity using a token. | GitHub gives the running job a short-lived identity token. Cosign uses that identity during signing, so the team can verify the signer without maintaining a permanent signing key. |
+Kyverno must reject the unsigned image and allow the image signed by the trusted GitHub workflow on `main`. No permanent signing keys are required.
 
-### Run the app and check its signature
+## Prerequisites
 
-| Tool | What it is | Where and why this POC uses it |
-| --- | --- | --- |
-| Kubernetes | A system for running applications in containers. | It runs the Java app in a **pod**, the unit Kubernetes creates when you run `kubectl run`. |
-| kind (Kubernetes in Docker) | A tool that creates a Kubernetes cluster using containers as its nodes. | It creates `signing-demo` on your laptop so you can test real Kubernetes admission decisions locally. |
-| kubectl | The command-line client for Kubernetes. | From your terminal, you select the cluster, install resources, request test pods, and check whether those pods are running. |
-| Helm | A Kubernetes package manager. A **chart** is one of its installable packages. | The `helm install` command installs the Kyverno components together in the cluster. |
-| Kyverno | A policy engine that checks requests sent to Kubernetes. | Inside `signing-demo`, it verifies the signature on this app’s image before Kubernetes creates the pod. This enforces the signing rule even when someone runs `kubectl` directly. |
-| Argo CD | A deployment tool that follows configuration stored in Git. | Inside `signing-demo`, it reads the staging files and updates the app to match. This use of Git to manage deployments is called **GitOps**. |
+- Docker running on the laptop.
+- Git, kind, kubectl and Helm installed.
+- Bash or Windows Subsystem for Linux (WSL).
+- GitHub repository access and permission to publish to GHCR.
+- Network access to GHCR and Sigstore services. The cluster must be able to pull the images; if the package is private, arrange authorized registry access before testing.
 
-### Terms you will see in the commands
+Run the following commands in order from the repository root. Skip one-time setup that is already completed.
 
-| Term | Meaning | Why it matters here |
-| --- | --- | --- |
-| Repository, commit, and branch | A repository holds files and their history. A commit records a change. A branch such as `main` tracks a line of commits. | The workflow builds the committed code. The signing policy checks that the signer is the approved workflow on `main`. |
-| Image and container | An image packages the app and its dependencies. A container is a running instance of that image. | Docker builds the image once. Kubernetes uses it to start the Java app inside a pod. |
-| Tag | A readable name for an image, such as `:unsigned` or `:signed`. | You use tags to request the two test cases. A tag can move to another image, so its name alone proves nothing about who signed it. |
-| Digest | A content identifier such as `sha256:…`. | The workflow signs the digest, tying the signature to the exact image content that Kyverno checks. |
-| Signature | Cryptographic evidence a verifier can check against the image digest and signer identity. | It lets Kyverno decide whether the approved workflow signed this particular image. |
-| Personal access token (PAT) | A credential you create for your own GitHub account. | At `docker login`, it authorizes your laptop to push the unsigned image to GHCR. The workflow gets its signing identity separately through OIDC. |
-| Certificate identity and OIDC issuer | The identity names the signer. The issuer names the service that authenticated it. | The runner’s `cosign verify` command requires this repository’s workflow on `main` and GitHub Actions as the identity provider. |
-| Cluster and context | A cluster is the Kubernetes environment. A context is the connection setting `kubectl` uses to select it. | `kind-signing-demo` directs your commands to the local cluster named `signing-demo`. |
-| Namespace | A named area for resources inside a cluster. | `argocd` holds the Argo CD services. `staging` holds the deployed test app. Selecting `-n argocd` lists Argo CD’s pods. |
-| Manifest | A file, usually written in YAML, that describes a Kubernetes resource. | The policy manifest defines the signing rule. The manifests in `deploy/staging` tell Argo CD how the app should run. |
-| Admission and enforcement | Admission is the check before Kubernetes accepts a request. Enforcement means a failed check blocks the request. | The Kyverno `ClusterPolicy` applies the rule to pods that use this repository’s image. An unsigned image is denied before the pod starts. |
+## Step 1 – Create the sample app and push the unsigned image
 
-## Before you start
+### Task 1.1 – Clone or update the repository
 
-Use GitHub in your browser for Step 2. For Steps 1, 3, and 4, open Bash or Windows Subsystem for Linux (WSL) in the repository root, the folder containing the Dockerfile. Start Docker and have Git, kind, kubectl, and Helm installed on your laptop. Your GitHub account needs permission to push the image to GHCR, and the cluster needs read access to the package.
+For a new checkout:
 
-## 1. Build and push the unsigned image from your laptop
+```bash
+git clone https://github.com/sumanthcloudm-sudo/demo-app.git
+cd demo-app
+```
 
-This image is the first test case. At the login prompt, use a GitHub personal access token (classic) with `write:packages`. Run each line in order to sign in, build the image, give it its GHCR name, and upload it.
+For an existing checkout:
+
+```bash
+git switch main
+git pull --rebase origin main
+```
+
+### Task 1.2 – Review the implementation files
+
+The repository contains a Java 21 sample HTTP application that listens on port 8080 and returns Hello World! The multi-stage Dockerfile compiles the Java source and packages it in a Java runtime image.
+
+| File (click to open) | Purpose |
+|---|---|
+| [DemoApp.java](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/src/main/java/com/demo/DemoApp.java) | Sample Java application. |
+| [Dockerfile](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/Dockerfile) | Build and package the application as a container. |
+| [.github/workflows/build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml) | Automated image build, publish, keyless signing and verification. |
+| [policies/verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml) | Kyverno policy enforcing trusted signatures. |
+| [GitHub Actions workflow runs](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml) | Review build, signing and verification results. |
+| [GitHub repository](https://github.com/sumanthcloudm-sudo/demo-app) | Complete implementation. |
+
+The existing repository already contains the required files; there is no need to recreate them.
+
+### Task 1.3 – Configure GHCR authentication
+
+Create a GitHub personal access token (classic) with `write:packages` permission for an authorized account. Set an expiration date. Use the token as the password when Docker prompts for authentication.
 
 ```bash
 docker login ghcr.io -u sumanthcloudm-sudo
+```
+
+If using another authorized GitHub account, replace the username accordingly.
+
+| Credential | Purpose |
+|---|---|
+| Developer's classic PAT | Publish the unsigned image from the laptop; keep the value out of Git and documentation. |
+| GitHub Actions built-in GITHUB_TOKEN | Publish the CI image and update the GitOps manifest. |
+| GitHub Actions OIDC token | Short-lived identity for Cosign keyless signing. |
+
+Track the PAT owner, permissions and expiry without recording its value. The local PAT is not a Cosign signing key and is separate from the PR-discovery PAT used in POC 2.
+
+### Task 1.4 – Build and push the unsigned image
+
+```bash
 docker build -t demo-app:unsigned .
 docker tag demo-app:unsigned ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-**Expected result.** The push prints the digest for `ghcr.io/sumanthcloudm-sudo/demo-app:unsigned`. The two test cases need different digests because signing a digest covers every tag that points to it.
+**Expected:** The unsigned image is published to GHCR. Do not sign this image. Record its digest for comparison with the signed image.
 
-## 2. Build, sign, and verify the image in GitHub Actions
+## Step 2 – Configure automated image signing in GitHub Actions
 
-**Start on GitHub.** Merge a code change into `main` using the repository’s pull request page. The update to `main` automatically starts **Build Sign and Verify Docker Image**. To repeat the demo from the browser, open the same workflow, click **Run workflow**, select `main`, and confirm. [Open the signing workflow in Actions](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml).
+### Task 2.1 – Trigger the workflow
 
-**What the GitHub runner does**
+The [build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml) workflow is already configured to run on pushes to `main`.
 
-1. Checks out the code, prepares Docker, and logs in to GHCR with the built-in `GITHUB_TOKEN`.
-2. Installs Cosign, builds the Java image, and publishes it as `ghcr.io/sumanthcloudm-sudo/demo-app:signed`.
-3. Signs the published image by its digest with Cosign. GitHub’s short-lived OIDC token identifies the workflow as the signer.
-4. Verifies the signature on that same digest. Cosign checks that the signer is `build-and-sign.yml` on `main` in this repository and that the identity came from GitHub Actions.
+Merge a code change into `main` using GitHub, or open [Build Sign and Verify Docker Image](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml), select **Run workflow**, choose `main` and run it.
 
-**Where to see the result.** On the workflow page, open the run for your commit, select the `build-sign-verify` job, and expand **Sign Docker image** and **Verify Docker image signature**. Both steps should show a green check. The workflow file contains the exact signing and verification commands the runner executes. [View build-and-sign.yml](.github/workflows/build-and-sign.yml).
+### Task 2.2 – Build, publish and sign the image
 
-## 3. Create the local cluster and apply the Kyverno policy
+The GitHub Actions runner automatically:
 
-For a fresh setup, create the kind cluster and select its **context**, the name kubectl uses to choose which cluster receives your commands. If `signing-demo` already exists, run only the `use-context` line in this block.
+1. Checks out the repository and sets up Docker Buildx.
+2. Logs in to GHCR using the built-in GITHUB_TOKEN.
+3. Installs Cosign using the Sigstore installer.
+4. Builds and pushes the image as `ghcr.io/sumanthcloudm-sudo/demo-app:signed` and with the source commit SHA as a tag.
+5. Signs the published image digest using GitHub's OIDC identity.
+6. Verifies the signature against the trusted workflow identity.
+7. Updates the GitOps deployment manifest with the verified digest for POC 2.
+
+The workflow has `id-token: write` and `packages: write` permissions for keyless signing and registry publishing. It also has `contents: write` for the GitOps manifest update. No private signing key is stored in GitHub Secrets.
+
+### Task 2.3 – Verify workflow execution
+
+Open [GitHub Actions](https://github.com/sumanthcloudm-sudo/demo-app/actions/workflows/build-and-sign.yml), select the run and open the `build-sign-verify` job.
+
+Check that **Build and push Docker image**, **Sign Docker image** and **Verify Docker image signature** succeed.
+
+| Verification | Expected identity |
+|---|---|
+| OIDC issuer | `https://token.actions.githubusercontent.com` |
+| Certificate subject | `https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main` |
+
+The exact commands are available in [build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml).
+
+**Important:** The signed and unsigned test images must have different digests. Signing a digest can make any tag referring to that same digest pass signature verification. Compare the unsigned push digest and the signed build digest in GitHub Actions before testing; if they are identical, rebuild a distinct unsigned test image and push it under the unsigned tag.
+
+## Step 3 – Set up local Kubernetes and Kyverno
+
+### Task 3.1 – Create the kind cluster
+
+Check existing clusters:
+
+```bash
+kind get clusters
+```
+
+If the `signing-demo` cluster does not exist, create it:
 
 ```bash
 kind create cluster --name signing-demo --image kindest/node:v1.35.0 --wait 2m
-kubectl config use-context kind-signing-demo
 ```
 
-For a new installation, use Helm to install Kyverno in its own **namespace**, a named area for related resources inside the cluster. Then apply the repository’s policy and wait until it is ready. The policy requires images from this app’s GHCR repository to carry a valid signature from the workflow on `main`. [View the policy](policies/verify-image.yaml).
+Select the local cluster and verify its node:
+
+```bash
+kubectl config use-context kind-signing-demo
+kubectl get nodes
+```
+
+### Task 3.2 – Install Kyverno
+
+For a new installation:
 
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm repo update kyverno
-helm install kyverno kyverno/kyverno --version '3.9.x' \
-  --namespace kyverno --create-namespace --wait --timeout 5m
+helm install kyverno kyverno/kyverno --version '3.9.x' --namespace kyverno --create-namespace --wait --timeout 5m
+```
+
+Verify that Kyverno is running:
+
+```bash
+kubectl get pods -n kyverno
+```
+
+### Task 3.3 – Apply the image signature verification policy
+
+**Implementation:** [verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml).
+
+```bash
 kubectl apply -f policies/verify-image.yaml
 kubectl wait --for=condition=Ready clusterpolicy/verify-demo-app-signature --timeout=2m
+kubectl get clusterpolicy verify-demo-app-signature
 ```
 
-### Argo CD inside the kind cluster
+The ClusterPolicy checks Pod images matching this repository's GHCR image references, including tags and digests.
 
-For this POC, Argo CD runs in the `argocd` namespace inside the existing `signing-demo` kind cluster. An Argo CD **Application** links a Git folder to a destination in Kubernetes. Here, `demo-app-staging` links `deploy/staging` on `main` to the `staging` namespace. [View the staging configuration](argocd/staging-application.yaml).
+| Policy setting | Purpose |
+|---|---|
+| `failureAction: Enforce` | Reject an image that fails signature verification. |
+| `required: true` | Require a valid image signature. |
+| `mutateDigest: true` | Resolve image tags to immutable digests. |
+| `verifyDigest: true` | Verify the image digest. |
+| Keyless attestor | Trust only the configured GitHub Actions workflow identity on main and the GitHub OIDC issuer. |
 
-**What the seven Argo CD pods do.** All seven components run in `argocd`. The pod names printed by `kubectl` start with the names below.
+**Expected:** The policy is ready to enforce trusted signatures for the demo-app images. This policy is scoped to the sample application's registry path, not every image in the cluster.
 
-| Pod name prefix | What it is | What it is used for |
-| --- | --- | --- |
-| `argocd-repo-server` | Repository server | Reads the selected Git revision and prepares the Kubernetes manifests for the staging app. |
-| `argocd-application-controller` | Application controller | Compares those manifests with the live cluster and syncs the staging app when they differ. |
-| `argocd-server` | API and web server | Lets developers view app health and sync status through the Argo CD web interface or command-line client. |
-| `argocd-redis` | In-memory cache | Stores temporary results so Argo CD can reuse them when checking app state. |
-| `argocd-applicationset-controller` | Controller for generating Argo CD Applications from a template | Useful when several environments follow one pattern, such as one preview per pull request. The staging app here uses a single Application. |
-| `argocd-dex-server` | Sign-in service | Connects Argo CD to an external identity provider when the team enables single sign-on. |
-| `argocd-notifications-controller` | Notification service | Sends messages about events such as a failed sync when the team configures a destination and subscription. |
+## Step 4 – Test and prepare the demo
 
-**Install Argo CD** once in the existing cluster. If it is already installed, go directly to the pod check with `kind-signing-demo` selected.
+Run the tests after the Kyverno policy is ready. If repeating the demo, remove previous test Pods first:
 
 ```bash
-kubectl config use-context kind-signing-demo
-kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side \
-  -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.4/manifests/install.yaml
+kubectl --context kind-signing-demo delete pod test-bad test-good --ignore-not-found
 ```
 
-**Check that Argo CD is running.**
-
-```bash
-kubectl get pods -n argocd
-```
-
-Each row is one pod. When startup is complete, look for `Running` under `STATUS` and matching numbers under `READY`, such as `1/1`.
-
-## 4. Demonstrate both admission decisions
-
-Run these tests against `kind-signing-demo` after the Kyverno policy is ready. If you are repeating the demo, first remove any pods left from the previous run with `kubectl --context kind-signing-demo delete pod test-bad test-good --ignore-not-found`.
-
-**Unsigned image.** Ask Kubernetes to create a pod named `test-bad`.
+### Task 4.1 – Test 1: Unsigned image (Should Fail)
 
 ```bash
 kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-**Expected result.** Kyverno denies the request because it cannot verify a trusted signature for the image. The pod is never created.
+**Expected:** Kyverno denies admission because the image lacks the required trusted signature. The Pod is not created.
 
-**Signed image.** Create `test-good`, wait for it to become ready, and display its status.
+```bash
+kubectl get pod test-bad
+```
+
+Expected: NotFound. Capture a screenshot of the admission denial in the terminal for the demo.
+
+### Task 4.2 – Test 2: Signed image (Should Pass)
 
 ```bash
 kubectl run test-good --image=ghcr.io/sumanthcloudm-sudo/demo-app:signed
@@ -148,4 +208,32 @@ kubectl wait --for=condition=Ready pod/test-good --timeout=2m
 kubectl get pod test-good
 ```
 
-**Expected result.** Kyverno admits the pod after verifying the workflow’s signature. Once the app starts, `kubectl get pod test-good` shows `1/1` ready and `Running`.
+**Expected:** Kyverno admits the trusted signed image. The Pod reaches Running with READY 1/1. Capture a screenshot showing the running Pod.
+
+### Task 4.3 – Demo evidence
+
+| Evidence | Expected result |
+|---|---|
+| GitHub Actions signing and verification | Successful workflow steps |
+| Unsigned image admission screenshot | Kyverno rejects test-bad |
+| Signed image Pod screenshot | test-good Running, READY 1/1 |
+
+Capture actual screenshots during the local demo; no test evidence is implied by the expected results above.
+
+## Implementation status
+
+| Task | Status |
+|---|---|
+| Sample Java app and Dockerfile | Available in GitHub |
+| Unsigned image publishing | Commands documented |
+| GitHub Actions keyless signing and verification | Configured in repository |
+| kind and Kyverno installation | Commands documented |
+| Kyverno Enforce policy | Configured in repository |
+| Unsigned image rejection | Local validation and screenshot required |
+| Signed image acceptance | Local validation and screenshot required |
+
+The repository implementation has been reviewed. Live cluster test results and screenshots must be confirmed during the demo.
+
+## Next – POC 2
+
+Reuse the existing signing-demo cluster and Kyverno policy for [POC 2: GitOps and Automatic PR Preview Environments](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/readme1.md). Argo CD installation, staging auto-sync, ApplicationSet and preview automation are covered in that document.
