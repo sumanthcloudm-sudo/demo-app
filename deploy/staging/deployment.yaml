@@ -11,6 +11,8 @@ spec:
     metadata:
       labels:
         app: demo-app
+      annotations:
+        gitops-source-sha: "initial"
     spec:
       containers:
         - name: demo-app

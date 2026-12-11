@@ -30,7 +30,7 @@ spec:
 
       source:
         repoURL: https://github.com/sumanthcloudm-sudo/demo-app.git
-        targetRevision: '{{.head_sha}}'
+        targetRevision: main
         path: deploy/staging
 
       destination:
