@@ -161,29 +161,6 @@ kubectl get applicationset demo-app-pr-previews -n argocd
 
 The configuration uses the GitHub Pull Request Generator, filters open PRs labeled `preview`, polls every 60 seconds and automatically creates a separate Application and namespace per eligible PR. Namespace tracking metadata and a resource deletion finalizer are configured for cleanup when eligibility ends.
 
-### Task 3.3 – Create or label a test PR
-
-Open a test pull request in [GitHub](https://github.com/sumanthcloudm-sudo/demo-app/pulls) and assign the `preview` label. If the label does not exist, create it once:
-
-```bash
-gh label create preview --description "Create a temporary preview environment" --color 0E8A16
-```
-
-List eligible PRs:
-
-```bash
-gh pr list --state open --label preview
-```
-
-After reconciliation, check:
-
-```bash
-kubectl get applications -n argocd
-kubectl get namespaces
-```
-
-Expected: for an eligible PR numbered 78, Argo CD creates Application `demo-app-pr-78` and namespace `pr-78`. Each preview currently deploys the signed configuration from `main`, not the unmerged PR branch. Automatic namespace deletion is a POC requirement; runtime confirmation is still pending.
-
 ## Step 4 – Run the preview automation script
 
 **Implementation:** [preview.sh](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/preview.sh).
