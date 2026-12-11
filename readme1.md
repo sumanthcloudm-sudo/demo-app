@@ -183,16 +183,6 @@ bash preview.sh
 
 The script fetches all open PRs labeled `preview`, sorts PR numbers in descending order and selects the highest PR number automatically. No PR number needs to be entered.
 
-### Task 4.3 – Override the latest PR with a specific number (optional)
-
-```bash
-bash preview.sh 76
-```
-
-Replace 76 with any currently open PR number carrying the `preview` label. The supplied number overrides the default selection. Invalid, closed or unlabeled PRs are rejected; if no eligible PRs exist, the script exits.
-
-**Choose either Task 4.2 or Task 4.3 for a run.** The override changes the selected preview namespace, not the replica count or the ApplicationSet's other preview environments.
-
 ### Example behavior
 
 Assume four open PRs numbered 75, 76, 77 and 78, all labeled `preview`.
@@ -203,7 +193,7 @@ Assume four open PRs numbered 75, 76, 77 and 78, all labeled `preview`.
 | `bash preview.sh 76` | 76 | `pr-76` | 4 |
 | `bash preview.sh 99` (not eligible) | Rejected | None | No update |
 
-### Task 4.4 – Understand what the script does
+### Task 4.3 – Understand what the script does
 
 1. Pulls the latest main branch.
 2. Discovers all open preview-labeled PRs and counts them.
