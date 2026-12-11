@@ -34,21 +34,7 @@ git pull --rebase origin main
 git status
 ```
 
-### Task 1.2 – Authenticate GitHub CLI
-
-```bash
-gh auth status
-```
-
-If not authenticated, run:
-
-```bash
-gh auth login
-```
-
-This developer login is separate from the ApplicationSet PAT configured in Step 3.
-
-### Task 1.3 – Review the implementation files
+### Task 1.2 – Review the implementation files
 
 | File (click to open) | Purpose |
 |---|---|
