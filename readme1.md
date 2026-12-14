@@ -20,6 +20,7 @@ Run the following tasks in order from the repository root. Skip one-time setup t
 ### Task 1.1 – Clone or update the repository
 
 For a new checkout:
+int i=0;
 
 ```bash
 git clone https://github.com/sumanthcloudm-sudo/demo-app.git
