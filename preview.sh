@@ -76,7 +76,6 @@ git push --quiet origin main
 
 # Detect latest source commit
 
-echo "Detecting latest GitHub commit..."
 
 git fetch --quiet origin main
 
@@ -87,11 +86,9 @@ if [[ "$COMMIT_MESSAGE" == "Deploy signed image for "* ]]; then
     SOURCE_SHA=$(git rev-parse FETCH_HEAD^)
 fi
 
-echo "Expected source SHA: $SOURCE_SHA"
 
 # Wait for preview environment
 
-echo "Waiting for preview environment..."
 
 DEADLINE=$((SECONDS + 180))
 
@@ -109,11 +106,9 @@ until kubectl get application "$APP_NAME" \
     sleep 5
 done
 
-echo "Preview environment detected!"
 
 # Wait for latest signed deployment and replica count
 
-echo "Waiting for latest signed deployment..."
 
 START_TIME=$SECONDS
 DEADLINE=$((SECONDS + 1200))
@@ -131,7 +126,7 @@ while true; do
             --overwrite \
             --request-timeout=5s >/dev/null; then
 
-            echo "Argo CD refresh requested."
+             :
 
         else
 
@@ -170,7 +165,6 @@ while true; do
 
     ELAPSED=$((SECONDS - START_TIME))
 
-    echo "Waiting: ${ELAPSED}s | SHA: ${CURRENT_SHA:0:12} | Replicas: ${CURRENT_REPLICAS:-0}/$EXPECTED_REPLICAS"
 
     # Check deployment timeout
 
@@ -196,7 +190,6 @@ while true; do
 
 done
 
-echo "Latest signed deployment detected!"
 echo "Configured replicas: $CURRENT_REPLICAS"
 echo "Deployment synchronization time: $((SECONDS - START_TIME))s"
 
