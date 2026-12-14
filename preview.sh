@@ -200,17 +200,14 @@ echo "Latest signed deployment detected!"
 echo "Configured replicas: $CURRENT_REPLICAS"
 echo "Deployment synchronization time: $((SECONDS - START_TIME))s"
 
-# Wait for all Pods to become ready
+# Wait silently for all Pods to become ready
 
 echo "Waiting for all pods to be ready..."
 
-ROLLOUT_START=$SECONDS
-
 kubectl rollout status deployment/demo-app \
     -n "$NAMESPACE" \
-    --timeout=300s
+    --timeout=300s >/dev/null
 
-echo "Kubernetes rollout time: $((SECONDS - ROLLOUT_START))s"
 echo "Preview environment is ready!"
 echo ""
 
@@ -284,6 +281,7 @@ done
 cat "$PF_LOG"
 echo "ERROR: Dashboard is not reachable."
 exit 1
+
 
 
 
