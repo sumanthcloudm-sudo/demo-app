@@ -87,6 +87,8 @@ if [[ "$COMMIT_MESSAGE" == "Deploy signed image for "* ]]; then
     SOURCE_SHA=$(git rev-parse FETCH_HEAD^)
 fi
 
+echo "Expected source SHA: $SOURCE_SHA"
+
 # Wait for preview environment
 
 echo "Waiting for preview environment..."
@@ -113,9 +115,35 @@ echo "Preview environment detected!"
 
 echo "Waiting for latest signed deployment..."
 
+START_TIME=$SECONDS
 DEADLINE=$((SECONDS + 1200))
+NEXT_REFRESH=0
 
 while true; do
+
+    # Automatically refresh Argo CD every 15 seconds
+
+    if (( SECONDS >= NEXT_REFRESH )); then
+
+        if kubectl annotate application "$APP_NAME" \
+            -n argocd \
+            argocd.argoproj.io/refresh=normal \
+            --overwrite \
+            --request-timeout=5s >/dev/null; then
+
+            echo "Argo CD refresh requested."
+
+        else
+
+            echo "WARNING: Unable to request Argo CD refresh."
+
+        fi
+
+        NEXT_REFRESH=$((SECONDS + 15))
+
+    fi
+
+    # Detect currently deployed source commit
 
     CURRENT_SHA=$(kubectl get deployment demo-app \
         -n "$NAMESPACE" \
@@ -123,36 +151,66 @@ while true; do
         -o jsonpath='{.spec.template.metadata.annotations.gitops-source-sha}' \
         2>/dev/null || true)
 
+    # Detect currently configured replicas
+
     CURRENT_REPLICAS=$(kubectl get deployment demo-app \
         -n "$NAMESPACE" \
         --request-timeout=5s \
         -o jsonpath='{.spec.replicas}' \
         2>/dev/null || true)
 
+    # Verify latest signed deployment and replicas
+
     if [[ "$CURRENT_SHA" == "$SOURCE_SHA" &&
           "$CURRENT_REPLICAS" == "$EXPECTED_REPLICAS" ]]; then
         break
     fi
 
+    # Display deployment progress
+
+    ELAPSED=$((SECONDS - START_TIME))
+
+    echo "Waiting: ${ELAPSED}s | SHA: ${CURRENT_SHA:0:12} | Replicas: ${CURRENT_REPLICAS:-0}/$EXPECTED_REPLICAS"
+
+    # Check deployment timeout
+
     if (( SECONDS >= DEADLINE )); then
+
         echo "ERROR: Latest deployment timed out."
+        echo "Expected SHA: $SOURCE_SHA"
+        echo "Current SHA: ${CURRENT_SHA:-Not available}"
+        echo "Expected replicas: $EXPECTED_REPLICAS"
+        echo "Current replicas: ${CURRENT_REPLICAS:-Not available}"
         echo "Check GitHub Actions and Argo CD."
+
+        kubectl get application "$APP_NAME" \
+            -n argocd || true
+
+        kubectl get pods \
+            -n "$NAMESPACE" || true
+
         exit 1
     fi
 
     sleep 5
+
 done
 
+echo "Latest signed deployment detected!"
 echo "Configured replicas: $CURRENT_REPLICAS"
+echo "Deployment synchronization time: $((SECONDS - START_TIME))s"
 
 # Wait for all Pods to become ready
 
 echo "Waiting for all pods to be ready..."
 
+ROLLOUT_START=$SECONDS
+
 kubectl rollout status deployment/demo-app \
     -n "$NAMESPACE" \
     --timeout=300s
 
+echo "Kubernetes rollout time: $((SECONDS - ROLLOUT_START))s"
 echo "Preview environment is ready!"
 echo ""
 
@@ -226,6 +284,7 @@ done
 cat "$PF_LOG"
 echo "ERROR: Dashboard is not reachable."
 exit 1
+
 
 
 
