@@ -719,4 +719,107 @@ kubectl describe clusterpolicy verify-demo-app-signature
 
 ---
 
-*Further implementation steps will be documented here in the same order as they are provided.*
+## Step 4 – Test the unsigned and signed images
+
+### What this step does
+
+Run two separate commands against the local kind cluster:
+
+1. Try to create a Pod using the unsigned image. Kyverno should block it.
+2. Try to create a Pod using the signed image. Kyverno should allow it.
+
+Complete Steps 1–3 first. Keep Docker, the kind cluster, and Kyverno running.
+
+**Use the exact image names for this POC.** Do not type the placeholder `<your-registry>`.
+
+| Test | Image |
+|---|---|
+| Unsigned – should be blocked | `ghcr.io/sumanthcloudm-sudo/demo-app:unsigned` |
+| Signed – should be allowed | `ghcr.io/sumanthcloudm-sudo/demo-app:signed` |
+
+### 4.1 Confirm the Kubernetes context
+
+Run:
+
+```bash
+kubectl config current-context
+```
+
+Expected output:
+
+```text
+kind-signing-demo
+```
+
+If a different context is active, switch to the POC cluster:
+
+```bash
+kubectl config use-context kind-signing-demo
+```
+
+### 4.2 Test 1 – Unsigned image (should FAIL)
+
+Run this command:
+
+```bash
+kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
+```
+
+**Expected result:** Kyverno rejects the Pod creation request because the unsigned image does not have a signature from the trusted GitHub Actions workflow. The terminal should show an admission-denied error.
+
+**Screenshot 1:** Capture the terminal showing the command and Kyverno's rejection message. This is evidence that the unsigned image was blocked.
+
+### 4.3 Test 2 – Signed image (should PASS)
+
+After Test 1, run this second command:
+
+```bash
+kubectl run test-good --image=ghcr.io/sumanthcloudm-sudo/demo-app:signed
+```
+
+**Expected result:** Kyverno allows Kubernetes to create the Pod because the image has a valid signature from the trusted GitHub Actions workflow.
+
+Check the Pod status:
+
+```bash
+kubectl get pod test-good
+```
+
+The `STATUS` column should show `Running`. If it is still starting, wait for it:
+
+```bash
+kubectl wait --for=condition=Ready pod/test-good --timeout=180s
+```
+
+**Screenshot 2:** Capture the output showing `test-good` with `Running` status.
+
+**Note:** Admission approval and successful image startup are separate checks. If the Pod shows `ImagePullBackOff`, check that the GHCR package is public or that the kind cluster has permission to pull the image. If it shows another error, inspect the Pod:
+
+```bash
+kubectl describe pod test-good
+```
+
+### 4.4 Clean up the successful test Pod
+
+After capturing the screenshot, delete the test Pod:
+
+```bash
+kubectl delete pod test-good
+```
+
+The `test-bad` Pod is normally not created because Kyverno rejects its admission request.
+
+### 4.5 Demo result
+
+Show the two test results:
+
+- **Test 1:** Kyverno blocks the unsigned image.
+- **Test 2:** Kyverno allows the signed image, and the Pod reaches `Running`.
+
+This demonstrates that the Kubernetes admission policy rejects unsigned images and accepts images signed by the trusted GitHub Actions workflow.
+
+**Step 4 complete:** Both image tests have been performed and screenshots have been captured.
+
+---
+
+*All four implementation steps are documented above.*
