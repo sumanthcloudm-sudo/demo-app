@@ -195,8 +195,10 @@ The workflow requires contents: write, packages: write, and id-token: write perm
 **Check the run:** On GitHub, open the **Actions** tab, select **Build Sign and Verify Docker Image**, and open the latest run. Confirm that build, push, signing, verification, and the deployment-manifest update succeed. Wait for a successful run before continuing.
 
 Image references:
-- Unsigned: ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
-- Signed: ghcr.io/sumanthcloudm-sudo/demo-app:signed
+- Unsigned test image: `ghcr.io/sumanthcloudm-sudo/demo-app:unsigned`
+- Signed image: the workflow-generated immutable digest recorded in `deploy/staging/deployment.yaml` (for example, `ghcr.io/sumanthcloudm-sudo/demo-app@sha256:<digest>`).
+
+The workflow signs the image digest, not the mutable `:signed` tag. Use the digest-pinned reference for the admission test so the exact image being tested is the image whose signature was verified.
 
 ## 6. Create the local Kubernetes cluster
 
@@ -271,15 +273,24 @@ kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 ### Test 2 — signed image must be admitted
 
-After the GitHub Actions workflow completes successfully, run:
+After the GitHub Actions workflow completes successfully, it updates `deploy/staging/deployment.yaml` with the exact signed image digest. Read that digest-pinned image reference and use it for the test:
 
 ```bash
-kubectl run test-good --image=ghcr.io/sumanthcloudm-sudo/demo-app:signed
+IMAGE="$(sed -n 's/^[[:space:]]*image:[[:space:]]*//p' deploy/staging/deployment.yaml | head -n 1)"
+
+case "$IMAGE" in
+  *@sha256:*) echo "Testing signed image: $IMAGE" ;;
+  *) echo "Error: deployment manifest does not contain a digest-pinned image."; exit 1 ;;
+esac
+
+kubectl run test-good --image="$IMAGE"
 kubectl get pod test-good
 kubectl wait --for=condition=Ready pod/test-good --timeout=180s
 ```
 
-**Expected result:** Kyverno admits the Pod because the image has a valid trusted signature. The Pod should reach Running/Ready. Capture a screenshot showing the successful Pod.
+**Expected result:** Kyverno admits the Pod because this exact image digest has a valid trusted signature. The Pod should reach Running/Ready. Capture a screenshot showing the successful Pod.
+
+Using the digest from the workflow-updated manifest avoids relying on the mutable `:signed` tag and ensures the test checks the image that the workflow actually signed.
 
 If the Pod shows ImagePullBackOff, inspect it:
 
