@@ -237,4 +237,176 @@ The image has now been built and pushed with the `unsigned` tag. Do not treat a 
 
 ---
 
+## Step 2 – Set up automated image signing with GitHub Actions
+
+### What this step does
+
+In this step, GitHub Actions builds the Java application image whenever code is pushed to the `main` branch. It pushes the image to GitHub Container Registry (GHCR), signs the image using **Cosign**, and verifies the signature.
+
+The workflow uses GitHub Actions' built-in `GITHUB_TOKEN` to authenticate to GHCR and GitHub's OIDC identity to obtain the signing certificate. You do not need to create or store a Cosign private key or a long-lived registry password.
+
+The workflow file is:
+
+[`.github/workflows/build-and-sign.yml`](.github/workflows/build-and-sign.yml)
+
+### 2.1 Understand the workflow
+
+The workflow performs these operations:
+
+1. Starts on a push to the `main` branch. It can also be started manually using **workflow_dispatch**.
+2. Checks out the repository source code.
+3. Sets up Docker Buildx.
+4. Logs in to GHCR using the automatically provided `GITHUB_TOKEN`.
+5. Installs Cosign in the GitHub-hosted runner.
+6. Builds the Docker image and pushes two tags:
+   - `ghcr.io/sumanthcloudm-sudo/demo-app:signed`
+   - `ghcr.io/sumanthcloudm-sudo/demo-app:<commit-sha>`
+7. Signs the pushed image by its immutable digest using Cosign and GitHub Actions OIDC. Signing the digest ensures the signature identifies the exact image content, rather than relying only on a tag that can move.
+8. Verifies the signature and checks that the certificate identity belongs to this repository's `main` branch workflow.
+9. Updates `deploy/staging/deployment.yaml` to use the signed image digest, then commits and pushes that GitOps change to `main`.
+
+**Important:** The workflow installs Cosign before the build step so that Cosign is ready when the signing step runs. The workflow also includes signature verification and a GitOps deployment-file update in addition to the three core actions in this step.
+
+### 2.2 GitHub Actions permissions
+
+The workflow declares these permissions:
+
+| Permission | Why it is required |
+|---|---|
+| `contents: write` | Allows the workflow to commit the updated staging deployment manifest to the repository. |
+| `packages: write` | Allows the workflow to push the image to GHCR. |
+| `id-token: write` | Allows Cosign to request a GitHub OIDC token for keyless signing. |
+
+These permissions are declared in the workflow file. Do not replace OIDC signing with a stored Cosign private key.
+
+### 2.3 Review the workflow file
+
+Open the [`build-and-sign.yml` workflow on GitHub](.github/workflows/build-and-sign.yml). The complete current workflow is shown below:
+
+```yaml
+name: Build Sign and Verify Docker Image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: demo-app-main-build
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  build-sign-verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Build and push Docker image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/sumanthcloudm-sudo/demo-app:signed
+            ghcr.io/sumanthcloudm-sudo/demo-app:${{ github.sha }}
+
+      - name: Sign Docker image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes \
+            ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST}
+
+      - name: Verify Docker image signature
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify \
+            ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST} \
+            --certificate-identity="https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main" \
+            --certificate-oidc-issuer="https://token.actions.githubusercontent.com"
+
+      - name: Update GitOps deployment
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git fetch origin main
+
+          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
+              echo "Newer commit detected."
+              exit 1
+          fi
+
+          FILE="deploy/staging/deployment.yaml"
+          IMAGE="ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST}"
+
+          # Update signed image digest
+          sed -i "s|image: ghcr.io/sumanthcloudm-sudo/demo-app.*|image: ${IMAGE}|" "$FILE"
+
+          # Update source commit annotation
+          grep -q 'gitops-source-sha:' "$FILE"
+
+          sed -i "s|gitops-source-sha:.*|gitops-source-sha: "$GITHUB_SHA"|" "$FILE"
+
+          # Display configured replicas
+          echo "Configured deployment replicas:"
+          grep 'replicas:' "$FILE"
+
+          # Configure Git identity
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Commit updated deployment
+          git add "$FILE"
+
+          if git diff --cached --quiet; then
+              echo "Deployment is already up to date."
+              exit 0
+          fi
+
+          git commit -m "Deploy signed image for $GITHUB_SHA"
+
+          git push origin HEAD:main
+```
+
+### 2.4 Check the workflow run in GitHub
+
+After pushing a code change to `main`, open the repository on GitHub.
+
+1. Select the **Actions** tab.
+2. Open **Build Sign and Verify Docker Image**.
+3. Select the latest run for your push.
+4. Confirm that the checkout, Docker build and push, Cosign installation, signing, signature verification, and GitOps deployment update steps complete successfully.
+
+**Expected result:** The workflow completes successfully. GHCR contains the `signed` tag and the commit-SHA tag. The workflow signs the image digest using keyless Cosign signing and verifies that signature. The staging deployment manifest is updated to reference that digest.
+
+**Step 2 complete:** GitHub Actions builds and pushes the application image, signs it with Cosign using GitHub OIDC, verifies the signature, and updates the staging deployment manifest.
+
 *Further implementation steps will be documented here in the same order as they are provided.*
