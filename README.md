@@ -1,6 +1,6 @@
 # DevOps POC 1: Container Signing and Automated Deployment Gate
 
-This README follows the implementation steps in the order they are provided. It is written for a developer setting up the POC on a new laptop.
+This README follows the implementation steps in the order they are provided.
 
 ## Repository structure
 
