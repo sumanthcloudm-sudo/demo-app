@@ -625,7 +625,7 @@ kubectl version
 
 **Expected result:** `kind get clusters` lists `signing-demo`, the current context is `kind-signing-demo`, and `kubectl get nodes` shows the control-plane node in `Ready` status.
 
-### 3.5 POC 2 – Install Argo CD in the same kind cluster
+### 3.5 Install Argo CD in the same kind cluster
 
 **Purpose:** Argo CD is a GitOps continuous-delivery tool. It keeps Kubernetes resources synchronized with manifests stored in Git.
 
