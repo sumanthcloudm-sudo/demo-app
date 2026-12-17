@@ -39,18 +39,35 @@ Start Docker Desktop. Open a new Git Bash terminal for the commands below.
 
 ### Ubuntu Linux / Ubuntu on WSL2 — Bash
 
-Install Git and Docker prerequisites:
+**1. Update Ubuntu and install Git prerequisites:**
 
 ```bash
 sudo apt update
 sudo apt install -y git ca-certificates curl
 ```
 
-Install Docker Engine using the [official Ubuntu instructions](https://docs.docker.com/engine/install/ubuntu/), then start it:
+**2. Install Docker Engine:**
+
+Open the [official Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Under **Install using the apt repository**, complete Step 1 to set up Docker's apt repository. Then complete Step 2 by running:
+
+```bash
+sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+**3. Start Docker:**
 
 ```bash
 sudo systemctl enable --now docker
 ```
+
+**4. Verify Docker:**
+
+```bash
+sudo docker run hello-world
+docker --version
+```
+
+**Note:** The Docker installation command works only after you have completed the repository setup in the official guide. On WSL2, Docker service startup with systemctl requires systemd to be enabled.
 
 Install kubectl and Helm:
 
