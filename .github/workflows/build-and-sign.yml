@@ -4,6 +4,8 @@ name: Build Sign and Verify Docker Image
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'deploy/staging/deployment.yaml'
   workflow_dispatch:
 
 concurrency:
