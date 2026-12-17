@@ -199,8 +199,6 @@ java -version
 mvn -version
 ```
 
-**Important:** Use **Git Bash** for the later `bash scripts/...` POC commands. These are Windows installation commands; do not run them inside WSL. If you use WSL instead, follow the Ubuntu instructions in section 3.2.
-
 ### 3.2 Ubuntu — Bash
 
 Install base packages, Git, Java 21, and Maven:
