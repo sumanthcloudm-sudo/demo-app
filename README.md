@@ -976,17 +976,3 @@ This demonstrates that the Kubernetes admission policy rejects unsigned images a
 **Step 4 complete:** Both image tests have been performed and screenshots have been captured.
 
 ---
-
-## Definition of Done – What to send on Day 5
-
-When the POC is complete, send the manager these three deliverables:
-
-1. **GitHub test repository:** [https://github.com/sumanthcloudm-sudo/demo-app](https://github.com/sumanthcloudm-sudo/demo-app). The repository includes the [Dockerfile](Dockerfile), [GitHub Actions build-and-sign workflow](.github/workflows/build-and-sign.yml), and [Kyverno image-signature policy](policies/verify-image.yaml).
-2. **README.md:** This README lists the setup steps and the commands to build and push the unsigned image, run the GitHub Actions signing workflow, create the local kind cluster, install Kyverno, apply the policy, and test both images. Record any machine-specific command changes and actual results while performing the POC.
-3. **10-minute screen-share demo:** Show Test 1 being rejected by Kyverno, then show Test 2 being admitted and the `test-good` Pod reaching `Running`. Share the terminal screenshots captured in Step 4 as supporting evidence.
-
-**Final acceptance check:** The demo must show the Kyverno admission-denied message for the unsigned image and the `Running` status for the signed image. A successful GitHub Actions run alone is not a substitute for these two Kubernetes tests.
-
----
-
-*All four implementation steps and the Day 5 deliverables are documented above.*
