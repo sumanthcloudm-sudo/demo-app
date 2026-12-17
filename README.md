@@ -51,7 +51,8 @@ sudo apt install -y git ca-certificates curl
 Open the [official Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Under **Install using the apt repository**, complete Step 1 to set up Docker's apt repository. Then complete Step 2 by running:
 
 ```bash
-sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
 **3. Start Docker:**
@@ -66,6 +67,21 @@ sudo systemctl enable --now docker
 sudo docker run hello-world
 docker --version
 ```
+
+**5. Allow your Linux user to access Docker:**
+
+The following commands allow you to run Docker and kind without prefixing every command with `sudo`:
+
+```bash
+sudo usermod -aG docker "$USER"
+newgrp docker
+docker run hello-world
+docker info
+```
+
+If group membership is not active in your current session, log out of Ubuntu and sign in again, then run `docker info`.
+
+**Security note:** Membership in the `docker` group grants root-level privileges on the machine. Only add trusted users to this group.
 
 **Note:** The Docker installation command works only after you have completed the repository setup in the official guide. On WSL2, Docker service startup with systemctl requires systemd to be enabled.
 
