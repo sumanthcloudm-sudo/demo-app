@@ -211,7 +211,30 @@ docker image ls ghcr.io/sumanthcloudm-sudo/demo-app
 
 **Expected result:** The image list contains the `unsigned` tag.
 
-### 1.6 Push the unsigned image to GHCR
+### 1.6 Authenticate Docker to GHCR
+
+A developer pushing an image from a laptop must authenticate to GitHub Container Registry first. The GitHub Actions workflow uses `GITHUB_TOKEN`, but that token is available only inside the workflow; it is not automatically available to Docker on your laptop.
+
+1. Open [GitHub personal access tokens (classic)](https://github.com/settings/tokens).
+2. Generate a token (classic) with the `write:packages` scope. If the package is private and you also need to pull it, include `read:packages`.
+3. Make sure your GitHub account has permission to publish to the `sumanthcloudm-sudo/demo-app` GHCR package.
+4. In Git Bash, enter your GitHub username and paste the token when prompted. The token is read without displaying it:
+
+```bash
+read -rp "GitHub username: " GH_USERNAME
+read -rsp "GitHub PAT (classic): " CR_PAT
+echo
+printf '%s' "$CR_PAT" | docker login ghcr.io -u "$GH_USERNAME" --password-stdin
+unset CR_PAT
+```
+
+**Expected result:** Docker displays `Login Succeeded`.
+
+Never paste your token into the README, source code, screenshots, or a Git commit. Do not share it with another developer.
+
+**Permission note:** Cloning a public repository does not give you permission to push images to its GHCR package. If you do not have package write access, ask the repository/package owner to grant it, or use your own fork and GHCR namespace. For your own fork, update the image namespace consistently in the Docker build/push commands, GitHub Actions workflow, Kyverno policy image references, and trusted workflow subject before running the tests.
+
+### 1.7 Push the unsigned image to GHCR
 
 Push the image from your laptop:
 
@@ -223,7 +246,7 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 You can check the package in GitHub under the account's **Packages** section. If the package is private, users and automation that need to pull it must have the appropriate package access.
 
-### 1.7 Confirm the image is available in the registry
+### 1.8 Confirm the image is available in the registry
 
 Check the image reference locally:
 
@@ -373,7 +396,7 @@ jobs:
           # Update source commit annotation
           grep -q 'gitops-source-sha:' "$FILE"
 
-          sed -i "s|gitops-source-sha:.*|gitops-source-sha: "$GITHUB_SHA"|" "$FILE"
+          sed -i "s|gitops-source-sha:.*|gitops-source-sha: \"${GITHUB_SHA}\"|" "$FILE"
 
           # Display configured replicas
           echo "Configured deployment replicas:"
@@ -822,4 +845,16 @@ This demonstrates that the Kubernetes admission policy rejects unsigned images a
 
 ---
 
-*All four implementation steps are documented above.*
+## Definition of Done – What to send on Day 5
+
+When the POC is complete, send the manager these three deliverables:
+
+1. **GitHub test repository:** [https://github.com/sumanthcloudm-sudo/demo-app](https://github.com/sumanthcloudm-sudo/demo-app). The repository includes the [Dockerfile](Dockerfile), [GitHub Actions build-and-sign workflow](.github/workflows/build-and-sign.yml), and [Kyverno image-signature policy](policies/verify-image.yaml).
+2. **README.md:** This README lists the setup steps and the commands to build and push the unsigned image, run the GitHub Actions signing workflow, create the local kind cluster, install Kyverno, apply the policy, and test both images. Record any machine-specific command changes and actual results while performing the POC.
+3. **10-minute screen-share demo:** Show Test 1 being rejected by Kyverno, then show Test 2 being admitted and the `test-good` Pod reaching `Running`. Share the terminal screenshots captured in Step 4 as supporting evidence.
+
+**Final acceptance check:** The demo must show the Kyverno admission-denied message for the unsigned image and the `Running` status for the signed image. A successful GitHub Actions run alone is not a substitute for these two Kubernetes tests.
+
+---
+
+*All four implementation steps and the Day 5 deliverables are documented above.*
