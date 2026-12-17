@@ -409,4 +409,314 @@ After pushing a code change to `main`, open the repository on GitHub.
 
 **Step 2 complete:** GitHub Actions builds and pushes the application image, signs it with Cosign using GitHub OIDC, verifies the signature, and updates the staging deployment manifest.
 
+---
+
+## Step 3 – Set up local Kubernetes and Kyverno ("The Bouncer")
+
+### What this step does
+
+In this step, you will create a local Kubernetes cluster using **kind** (Kubernetes in Docker), install **Kyverno** into that cluster using Helm, and apply the repository's image-signature policy.
+
+Think of Kyverno as the Kubernetes admission "bouncer":
+
+- An unsigned image should be rejected when Kubernetes tries to create its Pod.
+- An image signed by the approved GitHub Actions workflow should be allowed.
+- The policy checks the signing identity of this repository's `main` branch workflow.
+
+The repository already contains the policy:
+
+[`policies/verify-image.yaml`](policies/verify-image.yaml)
+
+### 3.1 Prerequisites
+
+Complete Step 1 and Step 2 first. In particular:
+
+- Docker Desktop or Docker Engine must be installed and running.
+- The signed image must have been successfully built and pushed by the Step 2 GitHub Actions workflow.
+- You must be working from the root of the cloned `demo-app` repository.
+
+Install these command-line tools on your laptop:
+
+| Tool | Purpose | Version check |
+|---|---|---|
+| kind | Creates a local Kubernetes cluster using Docker containers as Kubernetes nodes. | `kind version` |
+| kubectl | Connects to and manages the Kubernetes cluster. | `kubectl version --client` |
+| Helm | Installs Kyverno into the cluster. | `helm version` |
+| Docker | Runs the kind node containers. | `docker --version` |
+
+### 3.2 Install kind, kubectl, and Helm
+
+Choose the instructions for your operating system. The commands below install the tools; they do not create the cluster yet.
+
+#### Windows 10/11 – PowerShell
+
+Install kind:
+
+```powershell
+winget install Kubernetes.kind
+```
+
+Install kubectl:
+
+```powershell
+winget install Kubernetes.kubectl
+```
+
+Install Helm:
+
+```powershell
+winget install Helm.Helm
+```
+
+Close and reopen PowerShell or Git Bash after installation so that the updated PATH is loaded.
+
+#### Ubuntu Linux / Ubuntu on WSL2
+
+Install kubectl:
+
+```bash
+sudo snap install kubectl --classic
+```
+
+Install Helm:
+
+```bash
+sudo snap install helm --classic
+```
+
+Install kind for an AMD64/x86-64 machine:
+
+```bash
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
+```
+
+For an ARM64 machine, use the ARM64 binary instead:
+
+```bash
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-arm64
+```
+
+Make the downloaded binary executable:
+
+```bash
+chmod +x ./kind
+```
+
+Move kind into a directory on your PATH:
+
+```bash
+sudo mv ./kind /usr/local/bin/kind
+```
+
+#### macOS
+
+Install kind, kubectl, and Helm using Homebrew:
+
+```bash
+brew install kind kubectl helm
+```
+
+### 3.3 Check the installed versions
+
+Open a new terminal and run each command separately.
+
+Check kind:
+
+```bash
+kind version
+```
+
+Check kubectl:
+
+```bash
+kubectl version --client
+```
+
+Check Helm:
+
+```bash
+helm version
+```
+
+Check Docker:
+
+```bash
+docker --version
+```
+
+Confirm that Docker is running:
+
+```bash
+docker info
+```
+
+**Expected result:** Each tool prints its version. Docker must be running without a daemon or connection error before you create the kind cluster. The commands above report the versions actually installed; they do not imply that every operating system package manager installs the same release.
+
+Official installation references:
+
+- [kind Quick Start and installation](https://kind.sigs.k8s.io/docs/user/quick-start/)
+- [Kubernetes kubectl installation](https://kubernetes.io/docs/tasks/tools/)
+- [Helm installation guide](https://helm.sh/docs/intro/install/)
+
+### 3.4 Create the local Kubernetes cluster
+
+Make sure Docker Desktop or Docker Engine is running.
+
+Create a cluster named `signing-demo`:
+
+```bash
+kind create cluster --name signing-demo --wait 5m
+```
+
+kind creates the Kubernetes control-plane node as a Docker container and configures a kubectl context named `kind-signing-demo`.
+
+Check the available kind clusters:
+
+```bash
+kind get clusters
+```
+
+Check the active kubectl context:
+
+```bash
+kubectl config current-context
+```
+
+If another context is active, switch to the kind cluster:
+
+```bash
+kubectl config use-context kind-signing-demo
+```
+
+Check that the Kubernetes nodes are ready:
+
+```bash
+kubectl get nodes
+```
+
+Check the Kubernetes client and server versions:
+
+```bash
+kubectl version
+```
+
+**Expected result:** `kind get clusters` lists `signing-demo`, the current context is `kind-signing-demo`, and `kubectl get nodes` shows the control-plane node in `Ready` status.
+
+### 3.5 Install Kyverno using Helm
+
+Kyverno must run in its own namespace. Add the official Kyverno Helm repository:
+
+```bash
+helm repo add kyverno https://kyverno.github.io/kyverno/
+```
+
+Update the Helm repository information:
+
+```bash
+helm repo update
+```
+
+Install Kyverno into the dedicated `kyverno` namespace:
+
+```bash
+helm install kyverno kyverno/kyverno --version 3.10.0 --namespace kyverno --create-namespace
+```
+
+This command pins the Helm chart version to `3.10.0`. The Helm chart version and Kyverno application version are different version numbers; check the chart's application version when changing the chart version.
+
+Wait for Kyverno's deployments to become ready:
+
+```bash
+kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s
+```
+
+List the Kyverno pods:
+
+```bash
+kubectl get pods -n kyverno
+```
+
+Check the installed Helm release:
+
+```bash
+helm list -n kyverno
+```
+
+**Expected result:** The Kyverno deployments become available and the Kyverno pods reach `Running` or `Completed` status as appropriate. The Helm release named `kyverno` appears in the `kyverno` namespace.
+
+Official reference: [Kyverno installation guide](https://kyverno.io/docs/installation/installation/).
+
+### 3.6 Review the Kyverno image-signature policy
+
+Open [`policies/verify-image.yaml`](policies/verify-image.yaml). This is the policy already present in the repository:
+
+```yaml
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-demo-app-signature
+spec:
+  background: false
+  webhookConfiguration:
+    timeoutSeconds: 30
+  rules:
+    - name: require-github-workflow-signature
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      verifyImages:
+        - type: SigstoreBundle
+          imageReferences:
+            - "ghcr.io/sumanthcloudm-sudo/demo-app:*"
+            - "ghcr.io/sumanthcloudm-sudo/demo-app@*"
+          failureAction: Enforce
+          required: true
+          mutateDigest: true
+          verifyDigest: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: "https://token.actions.githubusercontent.com"
+                    subject: "https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main"
+                    rekor:
+                      url: "https://rekor.sigstore.dev"
+```
+
+**How the policy works:**
+
+1. It applies to Kubernetes Pod creation.
+2. It checks images under `ghcr.io/sumanthcloudm-sudo/demo-app`, whether referenced by tag or digest.
+3. It requires a Sigstore bundle and verifies the image signature.
+4. It trusts the GitHub Actions OIDC issuer `https://token.actions.githubusercontent.com`.
+5. It accepts the workflow identity for this repository's `main` branch: `https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main`.
+6. `failureAction: Enforce` means a failed or missing signature causes admission to be denied. `mutateDigest: true` and `verifyDigest: true` make the policy use and verify the immutable image digest.
+
+### 3.7 Apply the ClusterPolicy in Enforce mode
+
+From the repository root, apply the policy:
+
+```bash
+kubectl apply -f policies/verify-image.yaml
+```
+
+Check that the ClusterPolicy exists:
+
+```bash
+kubectl get clusterpolicy verify-demo-app-signature
+```
+
+Inspect its rules and validation status:
+
+```bash
+kubectl describe clusterpolicy verify-demo-app-signature
+```
+
+**Expected result:** Kubernetes reports that the ClusterPolicy was created or configured. The policy is named `verify-demo-app-signature`, and its signature-verification rule uses `failureAction: Enforce`.
+
+**Step 3 complete:** The local kind cluster is running, Kyverno is installed, and the ClusterPolicy is applied in Enforce mode. The policy trusts signatures from the specified GitHub Actions workflow identity. The next step can test that an unsigned image is blocked and a correctly signed image is admitted.
+
+---
+
 *Further implementation steps will be documented here in the same order as they are provided.*
