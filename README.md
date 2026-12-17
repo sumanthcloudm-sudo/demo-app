@@ -78,41 +78,128 @@ The repository's documented tool versions are:
 | Cosign | v3.0.2 |
 | Java | 21 |
 
-### 3.1 Windows 10/11 — PowerShell
+### 3.1 Windows 10/11 — simple installation
 
-Install Git, Docker Desktop, Java 21, and Maven:
+**Step 1 — Install the basic applications**
 
-\`\`\`powershell
-winget install --exact --id Git.Git --accept-package-agreements --accept-source-agreements
-winget install --exact --id Docker.DockerDesktop --accept-package-agreements --accept-source-agreements
-winget install --exact --id EclipseAdoptium.Temurin.21.JDK --accept-package-agreements --accept-source-agreements
-winget install --exact --id Apache.Maven --accept-package-agreements --accept-source-agreements
-\`\`\`
+Open **PowerShell as Administrator**. Run each command separately:
 
-Install kind, kubectl, Helm, and Cosign:
+```powershell
+winget install --exact --id Git.Git
+```
 
-\`\`\`powershell
-$Bin = Join-Path $HOME 'bin'
-New-Item -ItemType Directory -Force $Bin | Out-Null
+```powershell
+winget install --exact --id Docker.DockerDesktop
+```
 
-Invoke-WebRequest https://kind.sigs.k8s.io/dl/v0.31.0/kind-windows-amd64 -OutFile "$Bin\kind.exe"
-Invoke-WebRequest https://dl.k8s.io/release/v1.35.0/bin/windows/amd64/kubectl.exe -OutFile "$Bin\kubectl.exe"
+```powershell
+winget install --exact --id EclipseAdoptium.Temurin.21.JDK
+```
 
-$HelmZip = "$env:TEMP\helm-v3.17.3-windows-amd64.zip"
-Invoke-WebRequest https://get.helm.sh/helm-v3.17.3-windows-amd64.zip -OutFile $HelmZip
-Expand-Archive -Force $HelmZip "$env:TEMP\helm-install"
-Copy-Item "$env:TEMP\helm-install\windows-amd64\helm.exe" "$Bin\helm.exe"
+```powershell
+winget install --exact --id Apache.Maven
+```
 
-Invoke-WebRequest https://github.com/sigstore/cosign/releases/download/v3.0.2/cosign-windows-amd64.exe -OutFile "$Bin\cosign.exe"
+**Step 2 — Create a folder for the Kubernetes tools**
 
-$UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (($UserPath -split ';') -notcontains $Bin) {
-  [Environment]::SetEnvironmentVariable('Path', (($UserPath.TrimEnd(';') + ";$Bin").TrimStart(';')), 'User')
+Open a normal PowerShell window and run:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\bin"
+```
+
+**Step 3 — Install kind**
+
+Copy and run:
+
+```powershell
+Invoke-WebRequest "https://kind.sigs.k8s.io/dl/v0.31.0/kind-windows-amd64" -OutFile "$HOME\bin\kind.exe"
+```
+
+**Step 4 — Install kubectl**
+
+```powershell
+Invoke-WebRequest "https://dl.k8s.io/release/v1.35.0/bin/windows/amd64/kubectl.exe" -OutFile "$HOME\bin\kubectl.exe"
+```
+
+**Step 5 — Install Helm**
+
+Download the ZIP:
+
+```powershell
+Invoke-WebRequest "https://get.helm.sh/helm-v3.17.3-windows-amd64.zip" -OutFile "$env:TEMP\helm.zip"
+```
+
+Extract it:
+
+```powershell
+Expand-Archive -Force "$env:TEMP\helm.zip" "$env:TEMP\helm"
+```
+
+Copy Helm into your tools folder:
+
+```powershell
+Copy-Item "$env:TEMP\helm\windows-amd64\helm.exe" "$HOME\bin\helm.exe"
+```
+
+**Step 6 — Install Cosign**
+
+```powershell
+Invoke-WebRequest "https://github.com/sigstore/cosign/releases/download/v3.0.2/cosign-windows-amd64.exe" -OutFile "$HOME\bin\cosign.exe"
+```
+
+**Step 7 — Add the tools folder to PATH**
+
+Run this once:
+
+```powershell
+$Bin = "$HOME\bin"
+$UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (($UserPath -split ";") -notcontains $Bin) {
+    [Environment]::SetEnvironmentVariable("Path", "$UserPath;$Bin", "User")
 }
 $env:Path = "$Bin;$env:Path"
-\`\`\`
+```
 
-Start Docker Desktop and wait for the engine to start. Use **Git Bash** for later \`bash scripts/...\` commands. Do not run these Windows binary installation commands inside WSL.
+**Step 8 — Restart and verify**
+
+Close PowerShell, open it again, and start Docker Desktop. Wait until Docker Desktop says the engine is running.
+
+Run these checks one at a time:
+
+```powershell
+git --version
+```
+
+```powershell
+docker version
+```
+
+```powershell
+kind version
+```
+
+```powershell
+kubectl version --client
+```
+
+```powershell
+helm version
+```
+
+```powershell
+cosign version
+```
+
+```powershell
+java -version
+```
+
+```powershell
+mvn -version
+```
+
+**Important:** Use **Git Bash** for the later `bash scripts/...` POC commands. These are Windows installation commands; do not run them inside WSL. If you use WSL instead, follow the Ubuntu instructions in section 3.2.
 
 ### 3.2 Ubuntu — Bash
 
