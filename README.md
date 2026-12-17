@@ -199,126 +199,331 @@ java -version
 mvn -version
 ```
 
-### 3.2 Ubuntu — Bash
+### 3.2 Ubuntu — easy step-by-step installation
 
-Install base packages, Git, Java 21, and Maven:
+Open **Terminal**. Copy and run each step. When Ubuntu asks for your password after a `sudo` command, type your password and press Enter. The password will not appear on screen.
 
-\`\`\`bash
-sudo apt-get update
-sudo apt-get install -y ca-certificates curl gnupg git unzip openjdk-21-jdk maven
-\`\`\`
+**Step 1 — Update Ubuntu**
 
-Install Docker Engine from Docker's official Ubuntu APT repository:
+```bash
+sudo apt update
+```
 
-\`\`\`bash
+**Step 2 — Install Git, Java 21, Maven, and download tools**
+
+```bash
+sudo apt install -y git curl unzip ca-certificates gnupg openjdk-21-jdk maven
+```
+
+**Step 3 — Install Docker**
+
+Copy and run these commands one at a time:
+
+Add Docker's signing key:
+
+```bash
 sudo install -m 0755 -d /etc/apt/keyrings
+```
+
+```bash
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+```
+
+```bash
 sudo chmod a+r /etc/apt/keyrings/docker.asc
+```
 
+Add the Docker software source:
+
+```bash
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+```
 
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+Install Docker:
+
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+Start Docker:
+
+```bash
 sudo systemctl enable --now docker
-\`\`\`
+```
 
-Install kind, kubectl, Helm, and Cosign (x86-64 or ARM64):
+**Step 4 — Create a folder for the Kubernetes tools**
 
-\`\`\`bash
-ARCH="$(uname -m)"
-case "$ARCH" in
-  x86_64) TOOL_ARCH=amd64 ;;
-  aarch64) TOOL_ARCH=arm64 ;;
-  *) echo "Unsupported CPU architecture: $ARCH"; exit 1 ;;
-esac
-
+```bash
 mkdir -p "$HOME/.local/bin"
+```
+
+**Step 5 — Install kind**
+
+These download commands automatically select the correct version for Linux x86-64 or ARM64:
+
+```bash
+ARCH="$(uname -m)"
+```
+
+```bash
+if [ "$ARCH" = "x86_64" ]; then TOOL_ARCH=amd64; elif [ "$ARCH" = "aarch64" ]; then TOOL_ARCH=arm64; else echo "Unsupported CPU architecture: $ARCH"; exit 1; fi
+```
+
+```bash
 curl -fsSLo "$HOME/.local/bin/kind" "https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-$TOOL_ARCH"
+```
+
+**Step 6 — Install kubectl**
+
+```bash
 curl -fsSLo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/v1.35.0/bin/linux/$TOOL_ARCH/kubectl"
+```
 
+**Step 7 — Install Helm**
+
+```bash
 curl -fsSLo /tmp/helm.tar.gz "https://get.helm.sh/helm-v3.17.3-linux-$TOOL_ARCH.tar.gz"
+```
+
+```bash
 tar -xzf /tmp/helm.tar.gz -C /tmp
+```
+
+```bash
 install "/tmp/linux-$TOOL_ARCH/helm" "$HOME/.local/bin/helm"
+```
 
+**Step 8 — Install Cosign**
+
+```bash
 curl -fsSLo "$HOME/.local/bin/cosign" "https://github.com/sigstore/cosign/releases/download/v3.0.2/cosign-linux-$TOOL_ARCH"
+```
+
+**Step 9 — Make the tools available in Terminal**
+
+```bash
 chmod +x "$HOME/.local/bin/kind" "$HOME/.local/bin/kubectl" "$HOME/.local/bin/helm" "$HOME/.local/bin/cosign"
+```
 
+```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
-export PATH="$HOME/.local/bin:$PATH"
-\`\`\`
+```
 
-If your account is not authorized for direct Docker access, use \`sudo docker ...\` in place of \`docker ...\` for the POC commands. Do not change Docker permissions unless permitted by your administrator.
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+**Step 10 — Start and check Docker**
+
+```bash
+sudo systemctl start docker
+```
+
+```bash
+sudo docker info
+```
+
+If Docker works only with `sudo`, use `sudo docker` for Docker commands in the POC. Do not change Docker permissions unless your administrator allows it.
 
 ### 3.3 Other Linux distributions — Bash
 
-Use your distribution's supported package manager to install Git, curl, tar, Java 21 JDK, Maven, and Docker Engine. Fedora/RHEL-family systems commonly use \`dnf\`; SUSE systems commonly use \`zypper\`. Docker package names and repository setup differ by distribution and release. Follow Docker's official installation instructions for your exact distribution; do not run the Ubuntu APT commands on another distribution.
+The commands below are for **Fedora**. For Red Hat Enterprise Linux (RHEL), Rocky Linux, or AlmaLinux, package availability and Docker repository setup can differ; follow the Docker installation guide for your exact distribution and version.
 
-Install the Kubernetes and signing tools on Linux x86-64 or ARM64:
+**Step 1 — Install Git, Java, Maven, and download tools (Fedora)**
 
-\`\`\`bash
-ARCH="$(uname -m)"
-case "$ARCH" in
-  x86_64) TOOL_ARCH=amd64 ;;
-  aarch64) TOOL_ARCH=arm64 ;;
-  *) echo "Unsupported CPU architecture: $ARCH"; exit 1 ;;
-esac
+```bash
+sudo dnf install -y git curl tar unzip java-21-openjdk-devel maven
+```
 
+**Step 2 — Install and start Docker**
+
+Use Docker's official instructions for Fedora to add its package repository, then install Docker Engine. After the repository is configured, run:
+
+```bash
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+```bash
+sudo systemctl enable --now docker
+```
+
+**Step 3 — Install kind, kubectl, Helm, and Cosign**
+
+Create a folder for the tools:
+
+```bash
 mkdir -p "$HOME/.local/bin"
+```
+
+Select the correct Linux download for your computer:
+
+```bash
+ARCH="$(uname -m)"
+```
+
+```bash
+if [ "$ARCH" = "x86_64" ]; then TOOL_ARCH=amd64; elif [ "$ARCH" = "aarch64" ]; then TOOL_ARCH=arm64; else echo "Unsupported CPU architecture: $ARCH"; exit 1; fi
+```
+
+Install kind:
+
+```bash
 curl -fsSLo "$HOME/.local/bin/kind" "https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-$TOOL_ARCH"
+```
+
+Install kubectl:
+
+```bash
 curl -fsSLo "$HOME/.local/bin/kubectl" "https://dl.k8s.io/release/v1.35.0/bin/linux/$TOOL_ARCH/kubectl"
+```
 
+Download and install Helm:
+
+```bash
 curl -fsSLo /tmp/helm.tar.gz "https://get.helm.sh/helm-v3.17.3-linux-$TOOL_ARCH.tar.gz"
+```
+
+```bash
 tar -xzf /tmp/helm.tar.gz -C /tmp
+```
+
+```bash
 install "/tmp/linux-$TOOL_ARCH/helm" "$HOME/.local/bin/helm"
+```
 
+Install Cosign:
+
+```bash
 curl -fsSLo "$HOME/.local/bin/cosign" "https://github.com/sigstore/cosign/releases/download/v3.0.2/cosign-linux-$TOOL_ARCH"
+```
+
+Add the tools to your PATH:
+
+```bash
 chmod +x "$HOME/.local/bin/kind" "$HOME/.local/bin/kubectl" "$HOME/.local/bin/helm" "$HOME/.local/bin/cosign"
+```
 
+```bash
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.bashrc"
+```
+
+```bash
 export PATH="$HOME/.local/bin:$PATH"
-\`\`\`
+```
 
-If your login shell is not Bash, add \`$HOME/.local/bin\` to the appropriate shell startup file. Start Docker and confirm that \`docker info\` works before continuing.
+Start Docker and check that it is running:
 
-### 3.4 macOS — Terminal
+```bash
+sudo systemctl start docker
+```
 
-Install Homebrew if it is not already installed. Follow the official instructions at [brew.sh](https://brew.sh/). Then install the tools:
+```bash
+sudo docker info
+```
 
-\`\`\`bash
+If you use a Linux distribution other than Ubuntu or Fedora, install Git, Java 21, Maven, and Docker using that distribution's package manager and official Docker instructions. The kind, kubectl, Helm, and Cosign Linux download steps above also apply to x86-64 and ARM64.
+
+### 3.4 macOS — easy step-by-step installation
+
+Open **Terminal**. If Homebrew is not installed, first install it by following the instructions at [brew.sh](https://brew.sh/).
+
+**Step 1 — Update Homebrew**
+
+```bash
 brew update
+```
+
+**Step 2 — Install Git, kind, kubectl, Helm, Cosign, Java 21, and Maven**
+
+```bash
 brew install git kind kubectl helm cosign openjdk@21 maven
+```
+
+**Step 3 — Install Docker Desktop**
+
+```bash
 brew install --cask docker
-\`\`\`
+```
 
-Open Docker Desktop from Applications and wait for its engine to start.
+After installation, open **Docker Desktop** from Applications and wait until Docker says it is running.
 
-If Java 21 is installed but is not selected by your shell, configure JAVA_HOME:
+**Step 4 — Select Java 21**
 
-\`\`\`bash
-/usr/libexec/java_home -V
+```bash
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+```
+
+```bash
 export PATH="$JAVA_HOME/bin:$PATH"
-\`\`\`
+```
 
-Add the JAVA_HOME and PATH lines to \`~/.zshrc\` if you want the setting to persist. Homebrew installs the formula versions currently available; compare them with the project version table. If exact pinned versions are required, install the corresponding official release binaries rather than assuming Homebrew's current formula is identical.
+To make the Java setting permanent in the default macOS Zsh terminal, add it to your shell profile:
 
-## 4. Verify installation
+```bash
+echo 'export JAVA_HOME="$(/usr/libexec/java_home -v 21)"' >> "$HOME/.zshrc"
+```
 
-Start Docker Desktop on Windows/macOS, or Docker Engine on Linux. Run:
+### 3.5 Check that the tools are installed
 
-\`\`\`bash
+Open a new terminal after installation. Run each check separately. Each command should display a version or Docker information.
+
+Check Git:
+
+```bash
 git --version
-docker --version
-docker info
-kind version
-kubectl version --client
-helm version
-cosign version
-java -version
-mvn -version
-\`\`\`
+```
 
-Confirm Docker reports **Server** information, not only a client version. The documented tool versions are kind v0.31.0, kubectl v1.35.0, Helm v3.17.3, Cosign v3.0.2, and Java 21. Homebrew or distribution repositories may install newer versions; check compatibility if a version differs.
+Check Docker:
+
+```bash
+docker --version
+```
+
+```bash
+docker info
+```
+
+Check kind:
+
+```bash
+kind version
+```
+
+Check kubectl:
+
+```bash
+kubectl version --client
+```
+
+Check Helm:
+
+```bash
+helm version
+```
+
+Check Cosign:
+
+```bash
+cosign version
+```
+
+Check Java:
+
+```bash
+java -version
+```
+
+Check Maven:
+
+```bash
+mvn -version
+```
+
+**Before continuing:** Docker must be running. The documented versions are kind v0.31.0, kubectl v1.35.0, Helm v3.17.3, Cosign v3.0.2, and Java 21. Package managers may install newer versions; check the output if a version is different.
 
 ## 5. Clone the repository
 
