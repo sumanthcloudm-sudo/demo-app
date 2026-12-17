@@ -151,21 +151,7 @@ git remote -v
 
 The output should include `https://github.com/sumanthcloudm-sudo/demo-app.git`.
 
-### 1.5 Create a GitHub token for GHCR
-
-Docker needs permission to push the image to GitHub Container Registry.
-
-1. Sign in to [GitHub](https://github.com/).
-2. Open **Settings → Developer settings → Personal access tokens → Tokens (classic)**.
-3. Select **Generate new token (classic)**.
-4. Give the token a description, such as `demo-app-ghcr-push`, and choose an expiry.
-5. Select the `write:packages` scope. If GitHub requires it for your account or organization, also select `read:packages`.
-6. Generate the token and copy it immediately. GitHub will not show the token again.
-7. Keep the token private. Do not paste it into this README, source code, or a Git commit.
-
-If your organization enforces SSO, authorize the token for that organization as required.
-
-### 1.7 Build the unsigned image on your laptop
+### 1.5 Build the unsigned image on your laptop
 
 Make sure the terminal is at the repository root (the folder containing the `Dockerfile`).
 
@@ -185,7 +171,7 @@ docker image ls ghcr.io/sumanthcloudm-sudo/demo-app
 
 **Expected result:** The image list contains the `unsigned` tag.
 
-### 1.8 Push the unsigned image to GHCR
+### 1.6 Push the unsigned image to GHCR
 
 Push the image from your laptop:
 
@@ -197,7 +183,7 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 You can check the package in GitHub under the account's **Packages** section. If the package is private, users and automation that need to pull it must have the appropriate package access.
 
-### 1.9 Confirm the image is available in the registry
+### 1.7 Confirm the image is available in the registry
 
 Check the image reference locally:
 
