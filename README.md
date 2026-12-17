@@ -627,65 +627,20 @@ kubectl version
 
 ### 3.5 POC 2 – Install Argo CD in the same kind cluster
 
-**Purpose of Argo CD**
+**Purpose:** Argo CD is a GitOps continuous-delivery tool. It keeps Kubernetes resources synchronized with manifests stored in Git.
 
-Argo CD is a GitOps continuous-delivery tool for Kubernetes. It watches Kubernetes manifests stored in a Git repository and compares them with the live resources in the cluster. When the Git configuration changes, Argo CD can synchronize the cluster to the desired state.
+**Why it is used in this POC:** Argo CD deploys the Kubernetes configuration from Git into the existing `signing-demo` kind cluster. GitHub Actions + Cosign build and sign the image; Kyverno verifies its signature and blocks untrusted images. Argo CD handles Git-based deployment—it does not build or sign images and does not replace Kyverno.
 
-In this POC sequence, the tools have separate responsibilities:
-
-- **GitHub Actions + Cosign:** build the container image and sign it.
-- **Argo CD (POC 2):** deploy and keep Kubernetes resources aligned with the configuration stored in Git.
-- **Kyverno (POC 1):** enforce the admission policy and reject images that do not have a trusted signature.
-
-Argo CD does not build or sign the image, and it does not replace Kyverno. This section installs Argo CD into the **same `signing-demo` kind cluster** created above. You do not need to create another cluster.
-
-#### Confirm that kubectl is connected to the POC cluster
-
-Run:
-
-```bash
-kubectl config current-context
-```
-
-Expected output:
-
-```text
-kind-signing-demo
-```
-
-If necessary, switch to the correct context:
+**Install Argo CD** in the existing cluster (no second cluster is required):
 
 ```bash
 kubectl config use-context kind-signing-demo
-```
-
-Confirm that the cluster is reachable:
-
-```bash
-kubectl get nodes
-```
-
-#### Install Argo CD in the cluster
-
-Create a dedicated namespace:
-
-```bash
-kubectl create namespace argocd
-```
-
-Install the official Argo CD stable manifests:
-
-```bash
-kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-```
-
-The server-side apply flags are used because some Argo CD custom resource definitions are too large for the client-side apply annotation limit. For repeatable production deployments, use a pinned Argo CD release rather than following the moving `stable` manifest URL.
-
-Wait for the Argo CD deployments to become available:
-
-```bash
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply --server-side --force-conflicts -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl wait --for=condition=Available deployment --all -n argocd --timeout=300s
 ```
+
+**Check Argo CD:**
 
 Check the pods:
 
@@ -693,9 +648,11 @@ Check the pods:
 kubectl get pods -n argocd
 ```
 
-**Expected result:** Argo CD pods show `Running` and their readiness columns show all required containers ready. The first startup can take a few minutes while Kubernetes downloads the container images.
+Check the deployed Argo CD version (shown in the container image tags):
 
-#### Check Kubernetes and Argo CD versions
+```bash
+kubectl get deployments -n argocd -o jsonpath='{range .items[*]}{.metadata.name}{": "}{range .spec.template.spec.containers[*]}{.image}{" "}{end}{"\\n"}{end}'
+```
 
 Check the Kubernetes client and server versions:
 
@@ -703,59 +660,7 @@ Check the Kubernetes client and server versions:
 kubectl version
 ```
 
-Check the Argo CD deployments and the container image tags (the image tag identifies the deployed Argo CD release):
-
-```bash
-kubectl get deployments -n argocd -o wide
-kubectl get deployments -n argocd -o jsonpath='{range .items[*]}{.metadata.name}{": "}{range .spec.template.spec.containers[*]}{.image}{" "}{end}{"\\n"}{end}'
-```
-
-Check Argo CD services:
-
-```bash
-kubectl get services -n argocd
-```
-
-If you have installed the optional Argo CD CLI, check its client version with:
-
-```bash
-argocd version --client
-```
-
-The CLI is optional for this installation; the Kubernetes commands above are sufficient to confirm that the Argo CD server components are deployed.
-
-#### Open the Argo CD web interface locally
-
-Argo CD is not exposed outside the cluster by default. Start a port-forward in a terminal and keep that terminal open:
-
-```bash
-kubectl port-forward svc/argocd-server -n argocd 8080:443
-```
-
-Open this address in your browser:
-
-```text
-https://localhost:8080
-```
-
-The browser may display a warning because the local installation uses a self-signed certificate. This is expected for this local learning environment.
-
-Retrieve the initial admin password in a **second terminal**:
-
-```bash
-kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
-```
-
-Sign in to the UI with:
-
-- Username: `admin`
-- Password: the value returned by the command above.
-
-Change the initial password after your first login. Do not commit or share the password.
-
-**Step 3.5 complete:** Argo CD is installed in the existing `kind-signing-demo` cluster, its deployment versions and pod status have been checked, and its local UI can be opened through port-forwarding. POC 2 can now configure an Argo CD Application to watch the Git repository and synchronize the Kubernetes manifests.
-
-Official references: [Argo CD – Try Argo CD locally with kind](https://argo-cd.readthedocs.io/en/stable/try_argo_cd_locally/) and [Argo CD – Getting started](https://argo-cd.readthedocs.io/en/stable/getting_started/).
+**Expected result:** Argo CD deployments become available and its pods show `Running` with ready containers. The image tags show the Argo CD version deployed.
 
 ### 3.6 Install Kyverno using Helm
 
