@@ -2,6 +2,46 @@
 
 This README follows the implementation steps in the order they are provided. It is written for a developer setting up the POC on a new laptop.
 
+## Repository structure
+
+The main files and folders used by this POC are:
+
+| File or folder | Purpose |
+|---|---|
+| [`Dockerfile`](Dockerfile) | Defines how Docker builds and runs the sample Java application. |
+| [`src/`](src/) | Contains the Java application source code. |
+| [`pom.xml`](pom.xml) | Maven project configuration. |
+| [`.github/`](.github/) | GitHub Actions workflow configuration, including the image build and signing workflow. |
+| [`deploy/`](deploy/) | Kubernetes deployment and service manifests. |
+| [`policies/`](policies/) | Kyverno policy definitions used by the POC. |
+| [`argocd/`](argocd/) | Argo CD configuration files. |
+
+### Dockerfile
+
+Open the [Dockerfile](Dockerfile) in the repository to view the source file. Its current contents are shown below:
+
+```dockerfile
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /app
+COPY src/main/java ./src/main/java
+RUN mkdir -p classes && javac -d classes src/main/java/com/demo/DemoApp.java
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app/classes ./classes
+EXPOSE 8080
+CMD ["java", "-cp", "classes", "com.demo.DemoApp"]
+```
+
+**What this Dockerfile does:**
+
+1. Uses Eclipse Temurin Java 21 JDK as the build stage.
+2. Copies the Java source code into the build image.
+3. Compiles `DemoApp.java` into Java class files.
+4. Uses the smaller Eclipse Temurin Java 21 JRE image for the runtime stage.
+5. Copies the compiled classes into the runtime image.
+6. Exposes application port `8080` and starts `com.demo.DemoApp`.
+
 ## Step 1 – Build and push the unsigned Java application image
 
 ### What this step does
