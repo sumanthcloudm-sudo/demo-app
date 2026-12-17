@@ -165,30 +165,6 @@ Docker needs permission to push the image to GitHub Container Registry.
 
 If your organization enforces SSO, authorize the token for that organization as required.
 
-### 1.6 Log in to GitHub Container Registry
-
-Run the following in **Git Bash, Ubuntu Bash, or macOS Terminal**. Replace `YOUR_GITHUB_USERNAME` with your GitHub username.
-
-The command asks for the token without displaying it:
-
-```bash
-read -rsp "GitHub Personal Access Token: " GHCR_TOKEN
-```
-
-Press Enter after pasting the token. Then log in:
-
-```bash
-printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
-```
-
-Clear the token from the current terminal session:
-
-```bash
-unset GHCR_TOKEN
-```
-
-**Expected result:** Docker displays `Login Succeeded`.
-
 ### 1.7 Build the unsigned image on your laptop
 
 Make sure the terminal is at the repository root (the folder containing the `Dockerfile`).
