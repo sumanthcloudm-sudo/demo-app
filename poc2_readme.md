@@ -177,7 +177,7 @@ This step demonstrates the two required behaviours: create a preview environment
 
 - The existing kind cluster is running and kubectl context is `kind-signing-demo`.
 - Argo CD and the ApplicationSet are installed.
-- The `github-pr-token` Secret exists in namespace `argocd` and allows the ApplicationSet to read PR metadata.
+- The ApplicationSet references the `github-pr-token` Secret in namespace `argocd`, using the `token` key. Check the Secret reference and confirm that the key is present using the commands in **Section 4.D.3 — Track whether the GitHub token is configured in Argo CD**. These checks confirm configuration, not token validity or permissions.
 - GitHub CLI (`gh`) is installed and authenticated; Git is authenticated with permission to push to `main`.
 - Run the helper from the repository root in a compatible Bash terminal. On Windows, use Git Bash with `powershell.exe` available.
 - Switch to `main` and review `git status --short` before running the helper. The script pulls from `origin/main`, edits the staging replica count, and may commit and push that change to `main`.
@@ -199,7 +199,7 @@ git switch main
 bash preview.sh
 ```
 
-By default, the helper asks GitHub for open PRs carrying the exact `preview` label and automatically selects the highest-numbered (latest) matching PR.
+By default, the helper asks GitHub for all open PRs carrying the exact `preview` label and selects the highest-numbered matching PR. This is the automatic default; you do not need to supply a PR number.
 
 **Optional: override the automatic selection**
 
@@ -209,7 +209,7 @@ If you want to target a particular open PR instead, pass its number as the first
 bash preview.sh 123
 ```
 
-The supplied PR number overrides the automatic latest-PR selection. It must still be an open PR in this repository with the exact `preview` label; otherwise, the script exits with an error. The PR number is not required when you want the latest matching PR.
+The supplied PR number overrides the automatic selection. It must still identify an open PR in this repository with the exact `preview` label; otherwise, the script exits with an error. Leave out the number to let the helper select the highest-numbered eligible PR automatically.
 
 **Example: what you will see**
 
@@ -221,9 +221,7 @@ If PR #123 is the latest open PR with the `preview` label, `bash preview.sh` sel
 | Argo CD Application | `demo-app-pr-123` |
 | Kubernetes namespace | `pr-123` |
 
-The script automatically finds the latest open PR with the exact `preview` label when no PR number is supplied. You can override that selection by passing a specific eligible PR number, for example `bash preview.sh 123`.
-
-You do not type the PR number, create the namespace, or apply Kubernetes files yourself.
+You do not need to type a PR number when using automatic selection. You also do not create the namespace or apply Kubernetes files yourself.
 
 **Step 3: What happens after you run the command**
 
@@ -251,8 +249,29 @@ The helper opens the selected preview Application in the Argo CD dashboard. Conf
 
 **In simple terms:** adding the `preview` label makes the preview get created; closing the PR makes the preview get deleted. The helper is used to select the latest labelled PR, wait for its deployment, and open it in Argo CD. ApplicationSet and Argo CD perform the automatic creation and cleanup.
 
-**What to demonstrate:** Create and label a PR, run `bash preview.sh` once, and show that the helper selects the latest eligible PR and opens its preview Application in Argo CD. Then close that same PR in GitHub and show that ApplicationSet and Argo CD automatically remove the preview Application and its managed resources.
+**What to demonstrate:** Create and label a PR, run `bash preview.sh` once, and show that the helper selects the highest-numbered eligible PR and opens its preview Application in Argo CD. Optionally demonstrate the override with `bash preview.sh 123` using an eligible PR. Then close the selected PR in GitHub and show that ApplicationSet and Argo CD automatically remove the preview Application and its managed resources.
 
 **Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. It creates a separate namespace for each eligible PR, but currently deploys the manifests from `main`, not the PR's feature branch.
 
 **Important script side effect:** `preview.sh` is not a read-only dashboard launcher. It updates the replica count in the tracked staging Deployment manifest and can commit and push that change to `main`. Review your working tree before running it. The script is used for the one-command preview demonstration; closing the PR—not the script—triggers automatic cleanup.
+
+
+## 7. Open-source alternatives and quick integration (white-paper reference)
+
+The following tools are possible open-source alternatives for the components used in this POC. They are alternatives, not all direct drop-in replacements; changing a component may require adapting manifests, authentication, APIs, or automation.
+
+| Component used in this POC | Open-source alternative | Quick integration approach |
+|---|---|---|
+| Docker Engine / container runtime | Podman | Build the same container image with `podman build`; use a compatible image registry and update CI commands if needed. |
+| kind local Kubernetes cluster | k3d or Minikube | Create a local cluster, switch the kubectl context, and apply the existing Kubernetes manifests. |
+| Kubernetes | k3s or MicroK8s | Install the distribution, configure kubectl access, and deploy the same Kubernetes resources; check ingress, storage, and networking differences. |
+| GitHub repository and Pull Requests | Forgejo or Gitea | Mirror/import the repository, configure Git access, and adapt PR discovery in the ApplicationSet or helper to the provider's API. |
+| GitHub CLI (`gh`) | Forgejo CLI/API scripts or GitLab CLI for GitLab | Replace `gh` PR queries with the chosen provider's CLI/API and preserve the open-PR and exact-label filtering logic. |
+| GitHub Actions | Jenkins or Tekton | Recreate the build, test, image-push, signing, and manifest-update stages in a pipeline. |
+| Argo CD | Flux CD | Configure a Git source and Flux Kustomization for staging. For PR previews, add a separate automation/controller to discover PRs and create per-PR resources; Flux does not replace this ApplicationSet PR-generator workflow one-for-one. |
+| Argo CD ApplicationSet | A CI/API automation controller or custom Kubernetes controller | Watch eligible PR events or poll the provider API, then create and remove per-PR deployment resources and namespaces. |
+| Helm | Kustomize | Store environment-specific overlays and configure the GitOps controller to apply the appropriate overlay. |
+| Sigstore Cosign | Notation (Notary Project) | Sign and verify OCI artifacts with Notation, then configure the admission policy and trust material for Notation signatures. |
+| Kyverno image-signature policy | OPA Gatekeeper with Ratify | Install Gatekeeper and Ratify, configure the required trust policy, and enforce signature verification at admission. Gatekeeper alone is not a direct replacement for Kyverno's image-verification feature. |
+
+**Integration principle:** Preserve the security and delivery flow when substituting tools: source control and PR discovery → CI build and image publication → image signing → GitOps deployment → Kubernetes admission verification. Validate the alternative's authentication model, signature format, policy support, and cleanup behaviour before using it in a production design.
