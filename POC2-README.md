@@ -1,5 +1,9 @@
 # POC 2 — GitOps with Argo CD and Automatic PR Preview Environments
 
+**GitHub Repository:** https://github.com/sumanthcloudm-sudo/demo-app
+
+**POC 2 README:** https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC2-README.md
+
 ## 1. Objective
 
 This step organizes the Kubernetes deployment manifests in the GitHub repository so they can be used as the desired state for an Argo CD GitOps deployment. Keeping the Deployment and Service definitions in version control makes the application's Kubernetes configuration reviewable and gives Argo CD a repository location to monitor in the next step.
