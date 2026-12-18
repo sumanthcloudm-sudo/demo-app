@@ -140,9 +140,7 @@ This unsigned image is used for Test 1.
 
 ## 5. Run GitHub Actions to build and sign the official image
 
-The required workflow file is already available in the **POC1 folder inside the shared folder**. Find it in:
-
-`.github/workflows/build-and-sign.yml`
+The workflow file is available in the shared folder. Open the [build-and-sign.yml file](https://accidion-my.sharepoint.com/personal/prem_makkena_accidion_com/Documents/AccIDion%20-%20Shared%20Team%20Folder/Engineering-Docs/Infra-doc/POC1%20README/.github/workflows/build-and-sign.yml?web=1) to access it.
 
 1. Push your POC 1 files to the repository's `main` branch.
 2. Open the repository on GitHub and select **Actions**.
