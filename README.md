@@ -12,14 +12,12 @@ This POC demonstrates how to stop unsigned container images from running in Kube
 
 | File or folder | Purpose |
 |---|---|
-| [Dockerfile](Dockerfile) | Builds and runs the Java application. |
-| [src/](src/) and [pom.xml](pom.xml) | Java source and Maven configuration. |
-| [.github/workflows/build-and-sign.yml](.github/workflows/build-and-sign.yml) | Builds, pushes, signs, and verifies the image. |
-| [policies/verify-image.yaml](policies/verify-image.yaml) | Kyverno image-signature policy. |
-| [deploy/](deploy/) | Kubernetes deployment and service manifests. |
-| [argocd/](argocd/) | Additional Argo CD configuration; not required for this POC's tests. |
-
-The Dockerfile compiles the Java application with Java 21 and runs it with a Java 21 runtime image. Java and Maven do not need to be installed on your laptop for the Docker build.
+| Dockerfile | Defines how the Java application is packaged and run as a Docker container. |
+| src/ and pom.xml | Contain the Java application source code and Maven project configuration. |
+| .github/workflows/build-and-sign.yml | Automates building, publishing, signing, and verifying the Docker image using GitHub Actions. |
+| policies/verify-image.yaml | Defines the Kyverno policy that checks image signatures and blocks unsigned images. |
+| deploy/ | Contains Kubernetes configuration files for deploying and exposing the application. |
+| argocd/ | Contains Argo CD configuration that connects the Git repository to the Kubernetes cluster and manages application deployment through GitOps. |
 
 ## 3. Prerequisites
 
