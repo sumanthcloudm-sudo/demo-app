@@ -20,7 +20,7 @@ This POC uses Argo CD to deploy Kubernetes manifests from Git and an Argo CD App
 | [`deploy/staging/service.yaml`](deploy/staging/service.yaml) | Internal ClusterIP Service on port 8080. |
 | [`argocd/staging-application.yaml`](argocd/staging-application.yaml) | Argo CD Application watching `main/deploy/staging` and deploying to `staging`. |
 | [`argocd/pr-previews.yaml`](argocd/pr-previews.yaml) | ApplicationSet that discovers open PRs labelled `preview`. |
-| [`preview.sh`](preview.sh) | One-command helper that selects the latest open PR labelled `preview`, updates the staging replica count, waits for its preview to become ready, and opens that preview in Argo CD. |
+| [`preview.sh`](preview.sh) | Helper that selects the latest open PR labelled `preview` by default, or uses a supplied PR number as an override; it updates the staging replica count, waits for that preview, and opens it in Argo CD. |
 
 **How it works:** Git is the desired-state source. Argo CD watches the staging directory and automatically reconciles Kubernetes resources. The ApplicationSet polls GitHub every 60 seconds and creates an Application named `demo-app-pr-<number>` targeting namespace `pr-<number>` for each matching PR. Closing the PR removes it from discovery; Argo CD then cleans up the generated Application and its managed resources through its deletion/finalizer process.
 
@@ -96,17 +96,50 @@ kubectl apply -f argocd/pr-previews.yaml
 
 The staging Application watches the public repository's `main` branch and `deploy/staging` folder. Automated sync, pruning and self-healing are enabled; `CreateNamespace=true` allows Argo CD to create `staging`.
 
-### D. Configure the GitHub PR token
+### D. Create and assign a read-only GitHub Personal Access Token
 
-The ApplicationSet refers to a Kubernetes Secret named `github-pr-token` in namespace `argocd`, with key `token`. The repository does not contain the Secret or its credential value. Create it securely in the target cluster using a GitHub token with only the read access needed to inspect repository pull requests. Do not commit the token or put it in this README.
+The PR ApplicationSet must read open Pull Requests and their `preview` labels. It reads the credential from a Kubernetes Secret in the `argocd` namespace. The repository stores only the Secret reference—not the token itself.
 
-Check only whether the Secret exists; do not print its contents:
+**1. Create a fine-grained GitHub token**
+
+1. Open [GitHub Fine-grained personal access tokens](https://github.com/settings/personal-access-tokens) and select **Generate new token**.
+2. Name it `argocd-pr-discovery` (or another clear name).
+3. Set **Resource owner** to `sumanthcloudm-sudo`.
+4. Under **Repository access**, select **Only select repositories**, then choose `demo-app`.
+5. Under **Repository permissions**, set:
+   - **Metadata: Read-only**.
+   - **Pull requests: Read-only**.
+6. Do not grant write permissions. Set an expiry, generate the token, and copy it securely. GitHub will not display the token again.
+
+**2. Store the token as a Kubernetes Secret**
+
+Run in Git Bash. The prompt hides the token while you paste it. This command creates the Secret if it does not exist, or updates it if it already exists:
 
 ```bash
+read -rsp "Paste GitHub token: " GITHUB_TOKEN
+echo
+kubectl create secret generic github-pr-token \
+  --namespace argocd \
+  --from-literal=token="$GITHUB_TOKEN" \
+  --dry-run=client -o yaml | kubectl apply -f -
+unset GITHUB_TOKEN
+```
+
+The `argocd` namespace must exist before this command. The Secret name and key must exactly match the ApplicationSet reference: `github-pr-token` and `token`.
+
+**3. Verify the Secret is assigned to the ApplicationSet**
+
+These checks show the Secret name and whether it exists; they do not print the token value:
+
+```bash
+kubectl get applicationset demo-app-pr-previews -n argocd \
+  -o jsonpath='{.spec.generators[0].pullRequest.github.tokenRef.secretName}{"\n"}'
 kubectl get secret github-pr-token -n argocd
 ```
 
-The token used by ApplicationSet for PR discovery is separate from Git credentials used to push commits.
+The first command should print `github-pr-token`. The second should show the Secret metadata. Do not use `kubectl get secret ... -o yaml` in screenshots or logs because it displays encoded credential data.
+
+The token is used by the ApplicationSet only for GitHub PR discovery. It is separate from the Git credentials used by `preview.sh` to push changes to `main`. Never commit the token or paste it into repository files, README text, screenshots, or chat.
 
 ## 5. Verify installation and staging
 
@@ -146,20 +179,30 @@ This step demonstrates the two required behaviours: create a preview environment
 2. Open a Pull Request with `main` as the base branch.
 3. Add the exact `preview` label to the open PR.
 
-**Step 2: Run the helper once**
+**Step 2: Run the helper**
 
-From the repository root, run these commands:
+From the repository root, switch to `main` and run the helper:
 
 ```bash
 git switch main
 bash preview.sh
 ```
 
-You do not enter a PR number. The helper asks GitHub for open PRs labelled `preview` and automatically selects the highest-numbered one.
+By default, the helper asks GitHub for open PRs carrying the exact `preview` label and automatically selects the highest-numbered (latest) matching PR.
+
+**Optional: override the automatic selection**
+
+If you want to target a particular open PR instead, pass its number as the first argument:
+
+```bash
+bash preview.sh 123
+```
+
+The supplied PR number overrides the automatic latest-PR selection. It must still be an open PR in this repository with the exact `preview` label; otherwise, the script exits with an error. The PR number is not required when you want the latest matching PR.
 
 **Example: what you will see**
 
-Assume the PR you just opened is PR #123 and it is the highest-numbered open PR with the `preview` label. The helper selects it automatically. The PR number is then used in the generated preview names:
+If PR #123 is the latest open PR with the `preview` label, `bash preview.sh` selects it automatically. If you run `bash preview.sh 123`, the helper explicitly selects PR #123 instead. The PR number is then used in the generated preview names:
 
 | Where to look | Automatically generated name |
 |---|---|
@@ -167,7 +210,7 @@ Assume the PR you just opened is PR #123 and it is the highest-numbered open PR 
 | Argo CD Application | `demo-app-pr-123` |
 | Kubernetes namespace | `pr-123` |
 
-The script automatically finds the latest open PR with the exact `preview` label. You do not need to enter the PR number.
+The script automatically finds the latest open PR with the exact `preview` label when no PR number is supplied. You can override that selection by passing a specific eligible PR number, for example `bash preview.sh 123`.
 
 You do not type the PR number, create the namespace, or apply Kubernetes files yourself.
 
