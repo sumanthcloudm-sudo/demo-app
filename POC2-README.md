@@ -40,7 +40,7 @@ The Service uses that same label to find the application pods and gives other wo
 
 ## 7. Implementation Outcome
 
-The staging Deployment and Service manifests are present in version control and describe the application workload and its internal service access. In Step 2, Argo CD can be configured to monitor this repository path and synchronize these manifests into the staging namespace. The current manifests do not specify a `metadata.namespace`; the namespace will need to be selected by the Argo CD application configuration or supplied during deployment. Argo CD setup and automatic deployment are not implemented in this step.
+The staging Deployment and Service manifests are present in version control and describe the application workload and its internal service access. In Step 2, Argo CD can be configured to monitor this repository path and synchronize these manifests into the staging namespace. The current manifests do not specify a `metadata.namespace`; the namespace will need to be selected by the Argo CD application configuration or supplied during deployment.
 
 ---
 
