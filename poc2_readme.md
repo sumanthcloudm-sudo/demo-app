@@ -254,24 +254,3 @@ The helper opens the selected preview Application in the Argo CD dashboard. Conf
 **Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. It creates a separate namespace for each eligible PR, but currently deploys the manifests from `main`, not the PR's feature branch.
 
 **Important script side effect:** `preview.sh` is not a read-only dashboard launcher. It updates the replica count in the tracked staging Deployment manifest and can commit and push that change to `main`. Review your working tree before running it. The script is used for the one-command preview demonstration; closing the PR—not the script—triggers automatic cleanup.
-
-
-## 7. Open-source alternatives and quick integration (white-paper reference)
-
-The following tools are possible open-source alternatives for the components used in this POC. They are alternatives, not all direct drop-in replacements; changing a component may require adapting manifests, authentication, APIs, or automation.
-
-| Component used in this POC | Open-source alternative | Quick integration approach |
-|---|---|---|
-| Docker Engine / container runtime | Podman | Build the same container image with `podman build`; use a compatible image registry and update CI commands if needed. |
-| kind local Kubernetes cluster | k3d or Minikube | Create a local cluster, switch the kubectl context, and apply the existing Kubernetes manifests. |
-| Kubernetes | k3s or MicroK8s | Install the distribution, configure kubectl access, and deploy the same Kubernetes resources; check ingress, storage, and networking differences. |
-| GitHub repository and Pull Requests | Forgejo or Gitea | Mirror/import the repository, configure Git access, and adapt PR discovery in the ApplicationSet or helper to the provider's API. |
-| GitHub CLI (`gh`) | Forgejo CLI/API scripts or GitLab CLI for GitLab | Replace `gh` PR queries with the chosen provider's CLI/API and preserve the open-PR and exact-label filtering logic. |
-| GitHub Actions | Jenkins or Tekton | Recreate the build, test, image-push, signing, and manifest-update stages in a pipeline. |
-| Argo CD | Flux CD | Configure a Git source and Flux Kustomization for staging. For PR previews, add a separate automation/controller to discover PRs and create per-PR resources; Flux does not replace this ApplicationSet PR-generator workflow one-for-one. |
-| Argo CD ApplicationSet | A CI/API automation controller or custom Kubernetes controller | Watch eligible PR events or poll the provider API, then create and remove per-PR deployment resources and namespaces. |
-| Helm | Kustomize | Store environment-specific overlays and configure the GitOps controller to apply the appropriate overlay. |
-| Sigstore Cosign | Notation (Notary Project) | Sign and verify OCI artifacts with Notation, then configure the admission policy and trust material for Notation signatures. |
-| Kyverno image-signature policy | OPA Gatekeeper with Ratify | Install Gatekeeper and Ratify, configure the required trust policy, and enforce signature verification at admission. Gatekeeper alone is not a direct replacement for Kyverno's image-verification feature. |
-
-**Integration principle:** Preserve the security and delivery flow when substituting tools: source control and PR discovery → CI build and image publication → image signing → GitOps deployment → Kubernetes admission verification. Validate the alternative's authentication model, signature format, policy support, and cleanup behaviour before using it in a production design.
