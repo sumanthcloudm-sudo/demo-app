@@ -125,41 +125,68 @@ kubectl get service demo-app -n staging
 
 Check that Argo CD components are available, the staging Application exists, and the Deployment/Pods/Service appear in `staging`. The settled Application status should be `Synced` and `Healthy`; verify actual output rather than assuming success.
 
-## 6. Test 1 — Git commit automatically syncs to staging
+## 6. Step 4 — Test & prepare the Day 5 demo
 
-1. Open `deploy/staging/deployment.yaml` and make a harmless metadata-only change, such as adding or changing a top-level Deployment annotation. Do not change the image digest or Pod template for this test.
-2. Commit and push the change to `main` (or merge a PR into `main`):
+This step demonstrates the two required behaviours: create a preview environment for an open PR labelled `preview`, then automatically clean it up after the PR is closed.
+
+### Before starting
+
+- The existing kind cluster is running and kubectl context is `kind-signing-demo`.
+- Argo CD and the ApplicationSet are installed.
+- The `github-pr-token` Secret exists in namespace `argocd` and allows the ApplicationSet to read PR metadata.
+- Git and GitHub CLI are authenticated. The script uses GitHub CLI to find PRs and Git credentials to push to `main`.
+- Run the script from the repository root in a compatible Bash terminal (for example, Git Bash on Windows with `powershell.exe` available).
+- Switch to `main` and review `git status --short` before running it.
+
+### Test 1 — Create a preview environment
+
+**1. Create the Pull Request in GitHub**
+
+Create a feature branch, make and push a commit, then open a Pull Request with `main` as the base branch. Add the exact `preview` label to the open PR.
+
+**2. Run the one-command helper**
+
+From the repository root, run:
 
 ```bash
-git switch main
-git pull --ff-only origin main
-git status --short
-git diff --check
-git add deploy/staging/deployment.yaml
-git commit -m "Demo staging Argo CD auto-sync"
-git push origin main
+bash preview.sh
 ```
 
-3. In Argo CD, open **Applications → demo-app-staging** and wait for the Application to become Synced/Healthy.
-4. Verify:
+That is the single command used for the automated preview workflow. The script does not create the PR or add its label; you do those two actions in GitHub first.
+
+To select a particular eligible PR instead of letting the script choose the highest-numbered open PR with the `preview` label, pass its number:
 
 ```bash
-kubectl get application demo-app-staging -n argocd
-kubectl get deployment demo-app -n staging
-kubectl get pods -n staging
+bash preview.sh 123
 ```
 
-Argo CD should apply the committed Git state. Do not use `kubectl apply` or the POC 1 deployment script to deploy the same staging resources; Argo CD is their deployment controller.
+Replace `123` with the actual PR number.
 
-## 7. Test 2 — create a PR preview environment
+**3. What the script does automatically**
 
-1. Create and push a feature branch with a real commit and open a PR targeting `main`.
-2. Add the exact `preview` label to the open PR.
-3. Wait for ApplicationSet polling (up to about 60 seconds) and Argo CD reconciliation.
-4. Replace `123` below with the actual PR number and verify:
+1. Confirms the current Git branch is `main` and pulls the latest `origin/main`.
+2. Uses GitHub CLI to find open PRs with the exact `preview` label.
+3. Selects the highest-numbered matching PR by default, or validates the PR number you supplied.
+4. Builds the names from that PR number: for PR 123, the Argo CD Application is `demo-app-pr-123` and the Kubernetes namespace is `pr-123`.
+5. Counts all open preview-labelled PRs and updates `spec.replicas` in `deploy/staging/deployment.yaml` to that count.
+6. Stages tracked changes with `git add -u`, commits if there are staged changes, and pushes to `origin main`.
+7. Waits for the generated Argo CD Application and namespace to appear.
+8. Requests an Argo CD refresh and checks that the preview Deployment has the expected source commit annotation and replica count.
+9. Waits for the Deployment rollout, lists resources in the preview namespace, and opens the matching Argo CD dashboard page through a temporary port-forward.
+
+ApplicationSet is what discovers the labelled PR and generates the Argo CD Application. Argo CD then creates the `pr-<number>` namespace and deploys the configured manifests there. The script automates selection, the GitOps update, readiness checks and dashboard opening.
+
+**Example for PR #123:** GitHub PR #123 is open and labelled `preview`. Running `bash preview.sh 123` selects that PR, targets Application `demo-app-pr-123`, and checks namespace `pr-123`. The script reports success only after the expected source revision and replica count are observed and the rollout completes.
+
+**Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. The preview has its own namespace, but it deploys the manifests from `main`, not the PR's feature branch.
+
+**Important safety note:** The script changes the replica count in the tracked staging manifest. Because it runs `git add -u`, it can stage all modified tracked files, not just that manifest, then commit and push them to shared `main`. Before running, make sure `git status --short` shows no unrelated changes. The script requires permission to push to `main`; branch protection may require a different reviewed workflow.
+
+**Verify Test 1**
+
+Replace `123` with the real PR number:
 
 ```bash
-kubectl get applications -n argocd
 kubectl get application demo-app-pr-123 -n argocd
 kubectl get namespace pr-123
 kubectl get deployment demo-app -n pr-123
@@ -167,39 +194,23 @@ kubectl get pods -n pr-123
 kubectl rollout status deployment/demo-app -n pr-123 --timeout=300s
 ```
 
-Expected generated names are `demo-app-pr-123` and `pr-123`. Confirm the Application is Synced/Healthy and the workload is ready before reporting success.
+Confirm the Application is `Synced` and `Healthy`, the namespace exists, and the Deployment/Pods are ready. Do not report success until you have checked the actual output.
 
-### Optional: preview.sh
+### Test 2 — Automatic cleanup after closing the Pull Request
 
-The helper script is not required for ApplicationSet discovery. It does not create the PR; create and label the PR in GitHub first. From the repository root, on branch `main`, run:
-
-```bash
-gh auth status
-git status --short
-bash preview.sh
-```
-
-Or select a particular eligible PR:
-
-```bash
-bash preview.sh 123
-```
-
-**Caution:** the checked-in script can change the staging replica count, stage tracked changes with `git add -u`, commit, and push to `main`. Review `git status --short` and the script before running it; unrelated tracked changes could be included. It is an optional helper, not a prerequisite for the PR preview test.
-
-## 8. Test 3 — automatic cleanup after closing the PR
-
-1. Close the same PR in GitHub. Merging is not required.
-2. Do not manually delete the Application or namespace.
-3. Wait for the next ApplicationSet poll and Argo CD finalizer cleanup.
-4. Verify:
+1. Return to the same PR in GitHub and select **Close pull request**. You do not need to merge it.
+2. Do not run `kubectl delete` and do not manually delete the Application or namespace.
+3. ApplicationSet polls GitHub (configured interval: 60 seconds). Once the closed PR is no longer in the generator's results, ApplicationSet removes its generated Application. Argo CD's Application finalizer then removes the resources managed by that Application, including the tracked preview namespace, subject to normal controller deletion policy.
+4. Wait for cleanup to finish, then verify:
 
 ```bash
 kubectl get application demo-app-pr-123 -n argocd
 kubectl get namespace pr-123
 ```
 
-After cleanup completes, both lookups should return `NotFound`. A namespace in `Terminating` means cleanup has started but is not finished. If resources remain, inspect the ApplicationSet/Application conditions, finalizers and namespace events. Do not manually delete resources during this test, because that would not demonstrate automatic cleanup.
+After cleanup is complete, both commands should report `NotFound`. If the namespace says `Terminating`, deletion has started but is not finished. Allow time for finalizers; if it remains stuck, inspect the Application/ApplicationSet conditions and namespace events. Do not manually delete resources during this test, because that would not demonstrate automatic cleanup.
+
+**What to show the manager:** show the open PR and its `preview` label, run the one command, show the generated Application and `pr-123` namespace, then close that same PR and show that the Application and namespace disappear automatically.
 
 ## 9. 10-minute demo and acceptance checklist
 
