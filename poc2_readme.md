@@ -127,17 +127,28 @@ unset GITHUB_TOKEN
 
 The `argocd` namespace must exist before this command. The Secret name and key must exactly match the ApplicationSet reference: `github-pr-token` and `token`.
 
-**3. Verify the Secret is assigned to the ApplicationSet**
+**3. Track whether the GitHub token is configured in Argo CD**
 
-These checks show the Secret name and whether it exists; they do not print the token value:
+The token is not an Argo CD login token. It is a GitHub Personal Access Token stored as a Kubernetes Secret and referenced by the PR ApplicationSet so it can check repository Pull Requests.
+
+Run these checks whenever you want to confirm whether the token is assigned:
 
 ```bash
+# Confirm which Secret and key the ApplicationSet references
 kubectl get applicationset demo-app-pr-previews -n argocd \
-  -o jsonpath='{.spec.generators[0].pullRequest.github.tokenRef.secretName}{"\n"}'
+  -o jsonpath='Secret: {.spec.generators[0].pullRequest.github.tokenRef.secretName}{"\\n"}Key: {.spec.generators[0].pullRequest.github.tokenRef.key}{"\\n"}'
+
+# Check whether the Secret exists
 kubectl get secret github-pr-token -n argocd
+
+# Check whether the token data key is present, without displaying its value
+kubectl get secret github-pr-token -n argocd \
+  -o jsonpath='{.data.token}' | grep -q . \
+  && echo "GitHub token is assigned" \
+  || echo "GitHub token is missing"
 ```
 
-The first command should print `github-pr-token`. The second should show the Secret metadata. Do not use `kubectl get secret ... -o yaml` in screenshots or logs because it displays encoded credential data.
+Expected reference: Secret `github-pr-token`, key `token`. If the final command reports that the token is missing, create or update the Secret using Step 2 above. These checks confirm that the Secret is configured; they do not prove that the token is still valid or has the required GitHub permissions. Do not use `kubectl get secret ... -o yaml` in screenshots or logs because it displays encoded credential data.
 
 The token is used by the ApplicationSet only for GitHub PR discovery. It is separate from the Git credentials used by `preview.sh` to push changes to `main`. Never commit the token or paste it into repository files, README text, screenshots, or chat.
 
