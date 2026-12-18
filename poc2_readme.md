@@ -208,26 +208,3 @@ The helper opens the selected preview Application in the Argo CD dashboard. Conf
 **Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. It creates a separate namespace for each eligible PR, but currently deploys the manifests from `main`, not the PR's feature branch.
 
 **Important script side effect:** `preview.sh` is not a read-only dashboard launcher. It updates the replica count in the tracked staging Deployment manifest and can commit and push that change to `main`. Review your working tree before running it. The script is used for the one-command preview demonstration; closing the PR—not the script—triggers automatic cleanup.
-
-## 9. 10-minute demo and acceptance checklist
-
-| Time | Demonstration |
-|---|---|
-| 0–2 min | Show repository files, existing kind context, staging Application and PR ApplicationSet. |
-| 2–5 min | Commit a harmless change to `main`; show Argo CD syncing it to `staging`. |
-| 5–8 min | Open a PR, add `preview`, then show generated Application, namespace and ready workload. |
-| 8–9 min | Close the same PR; wait and show the Application and namespace are removed. |
-| 9–10 min | Summarize GitOps flow and explain that the current preview template reads from `main`. |
-
-Before the demo, confirm:
-
-- [ ] Staging Deployment and Service manifests are in `deploy/staging/`.
-- [ ] Staging Application targets `main/deploy/staging` and namespace `staging`.
-- [ ] Automated sync, prune, self-heal and namespace creation are configured.
-- [ ] ApplicationSet filters open PRs using the exact `preview` label.
-- [ ] The `github-pr-token` Secret is configured securely in namespace `argocd`.
-- [ ] A real Git change is observed syncing to staging.
-- [ ] A real labelled PR is observed creating its Application and namespace.
-- [ ] Closing that PR is observed removing its Application and namespace without manual deletion.
-
-**Evidence note:** Commands and expected states in this README are verification instructions, not proof that tests passed. Capture actual Argo CD status and kubectl output during the demo.
