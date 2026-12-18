@@ -140,43 +140,41 @@ This step demonstrates the two required behaviours: create a preview environment
 
 ### Test 1 — Create a preview environment
 
-**1. Create the Pull Request in GitHub**
+**1. Create and label a Pull Request in GitHub**
 
-Create a feature branch, make and push a commit, then open a Pull Request with `main` as the base branch. Add the exact `preview` label to the open PR.
+Create a feature branch, make a change, commit it and push the branch to GitHub. Open a Pull Request with `main` as the base branch, then add the exact `preview` label.
 
-**2. Run the one-command helper**
+**2. Run the single command**
 
-From the repository root, run:
+Return to the repository root and switch to the `main` branch. The helper requires `main` because it updates and pushes the staging manifest:
+
+```bash
+git switch main
+```
+
+Now run this one command:
 
 ```bash
 bash preview.sh
 ```
 
-That is the single command used for the automated preview workflow. The script does not create the PR or add its label; you do those two actions in GitHub first.
-
-To select a particular eligible PR instead of letting the script choose the highest-numbered open PR with the `preview` label, pass its number:
-
-```bash
-bash preview.sh 123
-```
-
-Replace `123` with the actual PR number.
+**You do not need to enter the PR number.** The script automatically checks GitHub for open Pull Requests with the `preview` label and selects the highest-numbered matching PR (normally the newest PR). It then uses that PR number for the preview Application and namespace.
 
 **3. What the script does automatically**
 
-1. Confirms the current Git branch is `main` and pulls the latest `origin/main`.
-2. Uses GitHub CLI to find open PRs with the exact `preview` label.
-3. Selects the highest-numbered matching PR by default, or validates the PR number you supplied.
-4. Builds the names from that PR number: for PR 123, the Argo CD Application is `demo-app-pr-123` and the Kubernetes namespace is `pr-123`.
-5. Counts all open preview-labelled PRs and updates `spec.replicas` in `deploy/staging/deployment.yaml` to that count.
-6. Stages tracked changes with `git add -u`, commits if there are staged changes, and pushes to `origin main`.
-7. Waits for the generated Argo CD Application and namespace to appear.
-8. Requests an Argo CD refresh and checks that the preview Deployment has the expected source commit annotation and replica count.
-9. Waits for the Deployment rollout, lists resources in the preview namespace, and opens the matching Argo CD dashboard page through a temporary port-forward.
+1. Confirms the current branch is `main` and pulls the latest `origin/main`.
+2. Uses GitHub CLI to find open PRs with the exact `preview` label and automatically selects the highest-numbered one.
+3. For example, if PR #123 is the highest-numbered eligible PR, it selects Application `demo-app-pr-123` and namespace `pr-123`.
+4. Counts all open preview-labelled PRs and updates `spec.replicas` in `deploy/staging/deployment.yaml` to that count.
+5. Stages tracked changes with `git add -u`, commits if there are staged changes, and pushes to `origin main`.
+6. Waits for the generated Argo CD Application and namespace to appear.
+7. Requests an Argo CD refresh and checks that the preview Deployment has the expected source commit annotation and replica count.
+8. Waits for the Deployment rollout, lists resources in the preview namespace, and opens the matching Argo CD dashboard page through a temporary port-forward.
 
-ApplicationSet is what discovers the labelled PR and generates the Argo CD Application. Argo CD then creates the `pr-<number>` namespace and deploys the configured manifests there. The script automates selection, the GitOps update, readiness checks and dashboard opening.
+ApplicationSet discovers the labelled PR and generates its Argo CD Application. Argo CD then creates the `pr-<number>` namespace and deploys the configured manifests there. The script automates PR selection, the GitOps update, readiness checks and dashboard opening.
 
-**Example for PR #123:** GitHub PR #123 is open and labelled `preview`. Running `bash preview.sh 123` selects that PR, targets Application `demo-app-pr-123`, and checks namespace `pr-123`. The script reports success only after the expected source revision and replica count are observed and the rollout completes.
+**Example:** If PR #123 is the highest-numbered open PR with the `preview` label, simply run `bash preview.sh`. The script automatically selects PR #123, checks Application `demo-app-pr-123` and namespace `pr-123`, and reports success after the expected source revision and replica count are observed and the rollout completes. No PR number is required in the command.
+
 
 **Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. The preview has its own namespace, but it deploys the manifests from `main`, not the PR's feature branch.
 
