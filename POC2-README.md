@@ -60,123 +60,108 @@ The staging manifest values below reflect the checked-in Application. Installati
 
 ## 2. Prerequisites and software
 
-Required tools are Docker Desktop (Windows/macOS) or Docker Engine (Ubuntu), kind, kubectl, and Git, plus access to the existing cluster and GitHub repository. Docker runs the kind nodes; kind manages the local cluster; kubectl inspects and configures Kubernetes; Git provides repository access. Helm is **not required** because Argo CD is installed from Kubernetes manifests. The Argo CD CLI is optional; all installation and verification below use kubectl.
+You need Docker, Git, kind, and kubectl. Reuse the existing `signing-demo` kind cluster; do not create another cluster. Skip installation commands for tools already installed.
 
-The repository's POC 1 setup documentation pins kind `v0.31.0` and kubectl client `v1.35.0`; these are the only project versions used below. No other installed version is asserted. Docker, Git, kind, kubectl and Argo CD versions must be checked on the machine following these instructions. Skip installation commands for tools already installed; still run their version checks. Official references: [Docker Engine on Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/), [Docker Desktop on macOS](https://docs.docker.com/desktop/setup/install/mac-install/), [kind quick start](https://kind.sigs.k8s.io/docs/user/quick-start/), and [kubectl installation](https://kubernetes.io/docs/tasks/tools/).
+The project setup uses kind `v0.31.0` and kubectl `v1.35.0`. After installation, check the versions and confirm Docker is running.
 
 ### Windows 10/11 — PowerShell
 
-Open **PowerShell**. Install Git and Docker Desktop with winget, then launch Docker Desktop from the Start menu and wait for the engine to start. The POC 1 repository instructions pin kind and kubectl to the versions shown here. These downloads are for Windows x64:
+1. Install Git and Docker Desktop:
 
 ```powershell
-winget install --exact --id Git.Git --accept-package-agreements --accept-source-agreements
-winget install --exact --id Docker.DockerDesktop --accept-package-agreements --accept-source-agreements
+winget install --exact --id Git.Git
+winget install --exact --id Docker.DockerDesktop
+```
+
+2. Open Docker Desktop from the Start menu and wait until it is running.
+
+3. Install kind and kubectl:
+
+```powershell
 $Bin = Join-Path $HOME 'bin'
 New-Item -ItemType Directory -Force $Bin | Out-Null
 Invoke-WebRequest https://kind.sigs.k8s.io/dl/v0.31.0/kind-windows-amd64 -OutFile "$Bin\kind.exe"
 Invoke-WebRequest https://dl.k8s.io/release/v1.35.0/bin/windows/amd64/kubectl.exe -OutFile "$Bin\kubectl.exe"
 $env:Path = "$Bin;$env:Path"
+```
+
+4. Check the installations:
+
+```powershell
 git --version
-docker --version
-docker info
+docker version
 kind version
 kubectl version --client
 ```
 
-The PATH assignment applies only to the current PowerShell window; add `$Bin` to your user PATH to keep it. `docker --version` prints the client version. `docker info` contacts the daemon and must show both client and server sections. `kind version`, `kubectl version --client`, and `git --version` print their respective versions. Expected examples (not evidence from this POC): kind output includes `kind v0.31.0`; kubectl reports client `v1.35.0`; Git reports a `git version ...` string. An absent command usually means it is not on PATH; reopen PowerShell after installation or fix PATH. If winget is unavailable, use the linked official installers.
-
-Command notes: the two `winget install` lines install Git and Docker Desktop. `$Bin` sets the destination folder and `New-Item` creates it if needed. The two `Invoke-WebRequest` lines download the POC-pinned Windows binaries. Setting `$env:Path` makes those downloads available in this shell. The remaining lines print versions or check whether the Docker daemon is running.
+Keep this PowerShell window open; the PATH change applies to this window only. For a permanent setup, add the `bin` folder to your Windows user PATH.
 
 ### Ubuntu/Linux — Bash
 
-Open **Bash**. The commands below target Ubuntu. On another Linux distribution, use that distribution's package manager and Docker's official instructions. On Ubuntu, install Docker Engine using Docker's official apt repository. This also installs Git and the download utilities:
+1. Install Docker Engine and Git (the Docker convenience script is intended for development/test machines):
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl git
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-echo "Types: deb
-URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
-Components: stable
-Architectures: $(dpkg --print-architecture)
-Signed-By: /etc/apt/keyrings/docker.asc" | sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt-get install -y git curl
+curl -fsSL https://get.docker.com | sudo sh
 sudo systemctl enable --now docker
 ```
 
-Install the project-pinned kind and kubectl binaries. The architecture check supports amd64 and ARM64:
+2. Install kind and kubectl:
 
 ```bash
-case "$(uname -m)" in
-  x86_64) ARCH=amd64 ;;
-  aarch64|arm64) ARCH=arm64 ;;
-  *) echo "Unsupported Linux architecture: $(uname -m)"; exit 1 ;;
+ARCH=$(dpkg --print-architecture)
+case "$ARCH" in
+  amd64|arm64) ;;
+  *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
 curl -fsSLo /tmp/kind "https://kind.sigs.k8s.io/dl/v0.31.0/kind-linux-${ARCH}"
-sudo install -o root -g root -m 0755 /tmp/kind /usr/local/bin/kind
-KUBECTL_VERSION=v1.35.0
-curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/${ARCH}/kubectl"
-sudo install -o root -g root -m 0755 /tmp/kubectl /usr/local/bin/kubectl
+sudo install -m 0755 /tmp/kind /usr/local/bin/kind
+curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/v1.35.0/bin/linux/${ARCH}/kubectl"
+sudo install -m 0755 /tmp/kubectl /usr/local/bin/kubectl
+```
+
+3. Check the installations:
+
+```bash
 git --version
-docker --version
-sudo docker info
+sudo docker version
 kind version
 kubectl version --client
-kubectl version
 ```
 
-`systemctl` starts Docker now and at boot. `docker --version` prints the client; `sudo docker info` verifies the daemon is reachable and prints server details. `kind version` and `kubectl version --client` print local tool versions. `kubectl version` also requests the Kubernetes server version and therefore confirms kubectl can reach the selected cluster. The project-pinned kind and kubectl versions come from POC 1; use a kubectl client within one minor version of the server. Expected examples (not actual results): kind `v0.31.0`, kubectl client `v1.35.0`; server version is environment-specific and must be read from the actual cluster. If Docker permission is denied, use `sudo` for Docker checks or configure Docker's non-root access and start a new login session.
+Use `sudo` with Docker commands if your Linux user does not have permission to access Docker.
 
-Command notes: the first `apt-get update` refreshes Ubuntu's package index; `apt-get install` adds Git, curl, and certificate utilities. `install -d` creates the apt key directory; `curl` downloads Docker's signing key; `chmod` makes that key readable to apt. The `echo ... | tee` pipeline registers Docker's official apt source for this Ubuntu release and architecture. The second `apt-get update` reads that new source; the next install adds Docker Engine and its CLI/runtime plugins. `systemctl enable --now` starts Docker immediately and on future boots. The `case` block selects the matching binary architecture. Each `curl` downloads one binary; `install` places it in `/usr/local/bin` with executable permissions. The `KUBECTL_VERSION` variable selects the repository-pinned client release. The final commands verify Git, Docker, kind, kubectl, and the reachable Kubernetes server.
+### macOS — Terminal
 
-### macOS — Terminal (Bash or Zsh)
+1. Install Homebrew if it is not already installed: [Homebrew installation](https://brew.sh/).
 
-Open **Terminal** using Bash or Zsh. Install Homebrew if it is not present by following [Homebrew's installation instructions](https://brew.sh/). Install Docker Desktop and Git with Homebrew, then launch Docker Desktop and wait for it to become ready. The Docker cask installs the application; choose the Intel or Apple silicon build appropriate for the Mac if installing from the [official Mac setup page](https://docs.docker.com/desktop/setup/install/mac-install/) instead.
-
-If Homebrew is not installed, its official installer can be started with:
+2. Install Git, kind, kubectl, and Docker Desktop:
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-```
-
-Follow the installer's prompts and apply the PATH instructions it prints before continuing.
-
-```bash
+brew install git kind kubectl
 brew install --cask docker
-brew install git
 open -a Docker
 ```
 
-Download the project-pinned kind and kubectl binaries. The commands choose Intel (`amd64`) or Apple silicon (`arm64`) based on `uname -m`:
+Wait for Docker Desktop to finish starting.
+
+3. Check the installations:
 
 ```bash
-mkdir -p "$HOME/bin"
-case "$(uname -m)" in
-  arm64) KIND_ARCH=arm64; KUBE_ARCH=arm64 ;;
-  x86_64) KIND_ARCH=amd64; KUBE_ARCH=amd64 ;;
-  *) echo "Unsupported Mac architecture: $(uname -m)"; exit 1 ;;
-esac
-curl -fsSLo "$HOME/bin/kind" "https://kind.sigs.k8s.io/dl/v0.31.0/kind-darwin-${KIND_ARCH}"
-curl -fsSLo "$HOME/bin/kubectl" "https://dl.k8s.io/release/v1.35.0/bin/darwin/${KUBE_ARCH}/kubectl"
-chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl"
-export PATH="$HOME/bin:$PATH"
 git --version
-docker --version
-docker info
+docker version
 kind version
 kubectl version --client
-kubectl version
 ```
 
-The PATH assignment applies to the current shell. Add `export PATH="$HOME/bin:$PATH"` to `~/.zshrc` or `~/.bashrc` to keep it. `docker --version` checks the client; `docker info` verifies the engine is reachable and prints server details. `kind version`, `kubectl version --client`, `kubectl version`, and `git --version` check tool versions and cluster connectivity. Git install is shown through Homebrew; macOS Command Line Tools may also provide Git. Expected examples (not actual results): kind `v0.31.0`, kubectl client `v1.35.0`; the Kubernetes server version is specific to the existing cluster.
+### Important
 
-Command notes: `brew install --cask docker` installs Docker Desktop; `brew install git` installs Git; `open -a Docker` launches Docker Desktop. `mkdir -p` creates the tools folder if needed. The `case` block selects the matching Mac CPU architecture. `curl` downloads the matching pinned binaries; `chmod +x` makes them executable. `export PATH` makes them available in this shell. The final commands check versions and Docker/Kubernetes connectivity.
-
-Do not install Helm for this procedure: Argo CD will be installed from its official Kubernetes manifest. The Argo CD CLI is optional and is not part of the required tool list. Installation and version results must be recorded from the machine where the steps are actually run.
+- Docker must be running before you use kind.
+- Helm is not required; Argo CD is installed using its Kubernetes manifest.
+- The Argo CD CLI is optional. The steps in this README use kubectl.
+- If a tool is already installed, do not reinstall it; just run its version check.
+- Official installation guides: [Docker on Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/), [Docker Desktop on macOS](https://docs.docker.com/desktop/setup/install/mac-install/), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/), and [kubectl](https://kubernetes.io/docs/tasks/tools/).
 
 ## 3. Reuse and verify the existing kind cluster
 
