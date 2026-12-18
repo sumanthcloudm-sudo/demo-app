@@ -258,9 +258,7 @@ If the context name does not exist, stop and inspect `kind get clusters` and `ku
 
 ## 4. Install Argo CD in the existing cluster
 
-### Current installation status
-
-**Status: Installation and implementation reported complete on the owner's PC two days ago.** The commands below are a reproduction guide for other users setting up Argo CD in the existing kind cluster; they are not a request to reinstall this installation. Use the manager verification section after the installation procedure to capture the actual context, server image/version, resource status and Application health. The reproduction procedure follows Argo CD's [official installation instructions](https://argo-cd.readthedocs.io/en/stable/getting_started/) and uses the official stable installation manifest. The upstream `stable` URL changes over time; for repeatable installations, choose and pin a reviewed release.
+.
 
 Argo CD runs as pods and Services inside the Kubernetes cluster. Installing it into the already existing kind cluster lets it monitor Git and reconcile Kubernetes resources in that same cluster. `argocd` is a namespace: a logical grouping that keeps Argo CD's own components separate from the application's `staging` namespace.
 
