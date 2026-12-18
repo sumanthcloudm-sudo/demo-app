@@ -18,11 +18,11 @@ spec:
       labels:
         app: demo-app
       annotations:
-        gitops-source-sha: "f894dc4b2ee46333e308a920d9f6713d71052d68"
+        gitops-source-sha: "05fd45d03b9bf51e0d4a0b51b81315e1c693c265"
     spec:
       containers:
         - name: demo-app
-          image: ghcr.io/sumanthcloudm-sudo/demo-app@sha256:6a04292a015a99133da9c8b5ebf802acf6ea9b672cd0af54f74cc39b7f682772
+          image: ghcr.io/sumanthcloudm-sudo/demo-app@sha256:d8d41bfcba8fb95fd9b8554aed998e2e431af97bcfc78a0852b56350aa8adad5
           ports:
             - name: http
               containerPort: 8080
