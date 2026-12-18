@@ -8,42 +8,17 @@ This POC demonstrates how Kubernetes blocks an unsigned container image and allo
 
 **Tools:** Git, Docker, GitHub Actions, GHCR, Cosign, kind, kubectl, Helm, and Kyverno.
 
-## 2. Start here: use the shared folder
+## 2. Start here: POC 1 shared folder
 
-All prepared POC 1 files are already available in the **shared folder** provided for this task. Newcomers must get the files from that shared folder; the GitHub links below show the destination path in this repository.
+All prepared files required for POC 1 are available in the **POC1 folder inside the shared folder**.
 
-**New to this POC? Follow these steps:**
+1. Open the shared folder.
+2. Go to the **POC1** folder.
+3. Find all the prepared POC 1 files and folders.
+4. Download or copy the files to your laptop.
+5. Follow this README step by step to install the tools and execute POC 1.
 
-1. Open the shared folder and locate the prepared POC 1 files listed in the table.
-2. For each row, take the file with the exact filename from the shared folder. Do not create a new file from scratch.
-3. In your GitHub repository, create the folder path shown in the table if it does not already exist.
-4. Upload the corresponding file from the shared folder to that GitHub path. Keep the filename and folder names exactly the same.
-5. Use the GitHub link in the table to check the destination path and confirm the file is in the correct location.
-
-| Prepared file in the shared folder | Destination in this GitHub repository / purpose |
-|---|---|
-| **Shared folder:** `Dockerfile` | [Dockerfile](Dockerfile) — Repository root. Builds the Java application container. |
-| **Shared folder:** `pom.xml` | [pom.xml](pom.xml) — Repository root. Java project configuration. |
-| **Shared folder:** `DemoApp.java` | [src/main/java/com/demo/DemoApp.java](src/main/java/com/demo/DemoApp.java) — Java application source. |
-| **Shared folder:** `build-and-sign.yml` | [.github/workflows/build-and-sign.yml](.github/workflows/build-and-sign.yml) — GitHub Actions workflow that builds, pushes, signs, and verifies the image. |
-| **Shared folder:** `verify-image.yaml` | [policies/verify-image.yaml](policies/verify-image.yaml) — Kyverno policy that verifies image signatures and rejects unsigned images. |
-| **Shared folder:** `deployment.yaml` | [deploy/staging/deployment.yaml](deploy/staging/deployment.yaml) — Kubernetes Deployment configuration. |
-| **Shared folder:** `service.yaml` | [deploy/staging/service.yaml](deploy/staging/service.yaml) — Kubernetes Service configuration. |
-
-The repository folder structure should look like this:
-
-```text
-demo-app/
-├── README.md
-├── Dockerfile
-├── pom.xml
-├── src/main/java/com/demo/DemoApp.java
-├── .github/workflows/build-and-sign.yml
-├── policies/verify-image.yaml
-└── deploy/staging/
-    ├── deployment.yaml
-    └── service.yaml
-```
+**Important:** Use the files already provided in the POC1 shared folder. Do not create the files again or use files from POC 2.
 
 ## 3. Install prerequisites
 
