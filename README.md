@@ -10,15 +10,20 @@ This POC demonstrates how Kubernetes blocks an unsigned container image and allo
 
 ## 2. Start here: POC 1 shared folder
 
-All prepared files required for POC 1 are available in the **POC1 folder inside the shared folder**.
+All POC 1 files are organized in the shared team folder:
 
-1. Open the shared folder.
-2. Go to the **POC1** folder.
-3. Find all the prepared POC 1 files and folders.
-4. Download or copy the files to your laptop.
-5. Follow this README step by step to install the tools and execute POC 1.
+**AccIDion - Shared Team Folder → Engineering-Docs → Infra-doc → POC1 README**
 
-**Important:** Use the files already provided in the POC1 shared folder.
+Follow this order:
+
+1. Open the shared team folder and go to **Engineering-Docs → Infra-doc → POC1 README**.
+2. Review the POC 1 folder and its prepared files and subfolders.
+3. Use the provided project files when building the application and Docker image.
+4. Use the provided GitHub Actions workflow for building, signing, and verifying the image.
+5. Use the provided Kyverno policy and deployment files for the Kubernetes tests.
+6. Follow Sections 3–12 of this README in order to install the tools, configure the local cluster, and run both tests.
+
+The shared folder contains the prepared POC 1 files. Refer to those files by their folder and file names; there is no need to search for separate file links.
 
 ## 3. Install prerequisites
 
@@ -45,7 +50,7 @@ sudo apt update
 sudo apt install -y git ca-certificates curl
 ```
 
-Install Docker Engine by following the [official Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Complete the apt repository setup, then install and start Docker:
+Install Docker Engine by following the official Docker Engine installation instructions for Ubuntu. Complete the apt repository setup, then install and start Docker:
 
 ```bash
 sudo apt update
@@ -115,7 +120,7 @@ docker image ls ghcr.io/sumanthcloudm-sudo/demo-app
 
 A laptop needs its own registry authentication. The GitHub Actions `GITHUB_TOKEN` is not automatically available on your laptop.
 
-1. Create a [GitHub personal access token (classic)](https://github.com/settings/tokens) with the `write:packages` scope.
+1. Create a GitHub personal access token (classic) in GitHub Settings → Developer settings → Personal access tokens with the `write:packages` scope.
 2. Sign in using Git Bash:
 
 ```bash
@@ -140,16 +145,22 @@ This unsigned image is used for Test 1.
 
 ## 5. Run GitHub Actions to build and sign the official image
 
-The workflow file is available in the shared folder. Open the [build-and-sign.yml file](https://accidion-my.sharepoint.com/personal/prem_makkena_accidion_com/Documents/AccIDion%20-%20Shared%20Team%20Folder/Engineering-Docs/Infra-doc/POC1%20README/.github/workflows/build-and-sign.yml?web=1) to access it.
+Use the workflow file already provided in the shared folder:
+
+`.github/workflows/build-and-sign.yml`
+
+Find it inside **POC1 README → .github → workflows**.
 
 1. Push your POC 1 files to the repository's `main` branch.
 2. Open the repository on GitHub and select **Actions**.
 3. Select **Build Sign and Verify Docker Image**.
 4. Open the latest run and wait for it to complete successfully.
 
-The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest. The deployment manifest is also included in the POC1 shared folder under:
+The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest. The deployment manifest is provided in the shared folder at:
 
 `deploy/staging/deployment.yaml`
+
+Find it inside **POC1 README → deploy → staging**.
 
 **Important:** Test 2 uses the exact digest written to the deployment manifest by the workflow. Do not substitute the mutable `:signed` tag.
 
@@ -188,7 +199,11 @@ Expected: Kyverno Pods are running and its deployments are available.
 
 ## 8. Apply the Kyverno signature policy
 
-The policy file is [policies/verify-image.yaml](policies/verify-image.yaml). It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
+Use the Kyverno policy file provided in the shared folder:
+
+`policies/verify-image.yaml`
+
+Find it inside **POC1 README → policies**. It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
 
 ```bash
 kubectl apply -f policies/verify-image.yaml
