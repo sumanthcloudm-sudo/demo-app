@@ -2,7 +2,6 @@
 
 **GitHub Repository:** https://github.com/sumanthcloudm-sudo/demo-app
 
-**POC 2 README:** https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC2-README.md
 
 ## 1. Objective
 
