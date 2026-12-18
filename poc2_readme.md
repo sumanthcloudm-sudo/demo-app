@@ -102,7 +102,7 @@ The PR ApplicationSet must read open Pull Requests and their `preview` labels. I
 
 **1. Create a fine-grained GitHub token**
 
-1. Open [GitHub Fine-grained personal access tokens](https://github.com/settings/personal-access-tokens) and select **Generate new token**.
+1. Open GitHub Fine-grained personal access tokens and select **Generate new token**.
 2. Name it `argocd-pr-discovery` (or another clear name).
 3. Set **Resource owner** to `sumanthcloudm-sudo`.
 4. Under **Repository access**, select **Only select repositories**, then choose `demo-app`.
