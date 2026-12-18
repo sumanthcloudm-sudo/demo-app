@@ -167,23 +167,17 @@ Assume the PR you just opened is PR #123 and it is the highest-numbered open PR 
 | Argo CD Application | `demo-app-pr-123` |
 | Kubernetes namespace | `pr-123` |
 
-**Run this command from the repository root:**
-
-```bash
-bash preview.sh
-```
-
 The script automatically finds the latest open PR with the exact `preview` label. You do not need to enter the PR number.
 
-You do not type `123), create the namespace, or apply Kubernetes files yourself.
+You do not type the PR number, create the namespace, or apply Kubernetes files yourself.
 
 **Step 3: What happens after you run the command**
 
 The helper:
-1. Pulls the latest `main) branch.
+1. Pulls the latest `main` branch.
 2. Finds the open PRs carrying the `preview` label and selects the highest PR number.
 3. Counts all open PRs carrying that label and sets the staging Deployment's replica count to that number.
-4. Commits and pushes the staging manifest change to `main) if the file changed.
+4. Commits and pushes the staging manifest change to `main` if the file changed.
 5. Waits for the selected PR's Application and namespace to appear and for its Deployment to become ready.
 6. Opens the Argo CD dashboard directly on that PR's preview Application.
 
@@ -191,7 +185,7 @@ Separately, the ApplicationSet checks GitHub every 60 seconds. It creates an Arg
 
 **Step 4: Check the result in Argo CD**
 
-The helper opens the selected preview Application in the Argo CD dashboard. Confirm that it becomes `Synced) and `Healthy), and that the Deployment and pod are ready.
+The helper opens the selected preview Application in the Argo CD dashboard. Confirm that it becomes `Synced` and `Healthy`, and that the Deployment and pod are ready.
 
 ### Test 2 — Automatically clean up the preview
 
