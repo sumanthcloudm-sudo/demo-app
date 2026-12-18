@@ -2,32 +2,6 @@
 
 **GitHub Repository:** https://github.com/sumanthcloudm-sudo/demo-app
 
-
-## How to Open and Navigate the POC 2 Files on GitHub
-
-Follow these steps if you are opening this project for the first time.
-
-1. **Open the GitHub repository.** Click the repository link above: https://github.com/sumanthcloudm-sudo/demo-app. This takes you to the main project page.
-2. **Open the Code tab.** On the repository page, select **Code** if it is not already selected. Make sure the branch selector shows **main**. The file and folder list displayed below is the repository's top-level contents.
-3. **Open the POC 2 documentation.** In the top-level file list, find **POC2-README.md** and click its filename. This opens the complete POC 2 guide. Read it from the first heading to the final section, in order. Use the page's scroll bar or your mouse wheel to continue down; do not stop after the first screen.
-4. **Use the README's section headings.** The guide is organized into numbered steps. Read each step in sequence so that you understand the objective, files, setup, implementation, verification, and demo procedure. To jump to a particular topic, use the headings/navigation shown by GitHub, or press **Ctrl+F** in your browser and search for a heading such as `Step 2`, `Step 3`, or `Test 1`.
-5. **Open the implementation files when the README refers to them.** Return to the repository's **Code** tab and open the folders/files using the paths below. On GitHub, click a folder name to enter it, then click the required file to view its contents.
-
-| What you want to inspect | Where to click in the repository |
-|---|---|
-| Argo CD staging Application configuration | `argocd` → `staging-application.yaml` |
-| Automatic Pull Request preview ApplicationSet | `argocd` → `pr-previews.yaml` |
-| Kubernetes staging Deployment | `deploy` → `staging` → `deployment.yaml` |
-| Kubernetes staging Service | `deploy` → `staging` → `service.yaml` |
-| Preview environment helper script | `preview.sh` in the repository's top-level list |
-| GitHub Actions workflow files | `.github` → `workflows` |
-
-6. **Understand which file to open first.** If your purpose is to understand or present POC 2, start with **POC2-README.md** and read it completely. The YAML and script files listed above are supporting implementation files; open them when you reach the matching explanation in the README or when you need to verify the actual configuration.
-7. **Return to the README at any time.** Use the repository link above, select **POC2-README.md** again, and continue from the section where you stopped.
-
-**Important:** Opening or reading these files on GitHub only displays the project documentation and source configuration. It does not install software, execute commands, create Kubernetes resources, or start a preview environment. Follow the relevant instructions in the README separately when you intend to reproduce or test the POC.
-
-
 ## 1. Objective
 
 This step organizes the Kubernetes deployment manifests in the GitHub repository so they can be used as the desired state for an Argo CD GitOps deployment. Keeping the Deployment and Service definitions in version control makes the application's Kubernetes configuration reviewable and gives Argo CD a repository location to monitor in the next step.
