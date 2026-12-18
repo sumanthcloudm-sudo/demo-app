@@ -38,10 +38,6 @@ The Deployment maintains the requested four application pods and applies the con
 
 The Service uses that same label to find the application pods and gives other workloads inside the cluster a stable service endpoint on port 8080. Because the target is named `http`, it maps to the Deployment container's port named `http` (8080).
 
-## 7. Implementation Outcome
-
-The staging Deployment and Service manifests are present in version control and describe the application workload and its internal service access. In Step 2, Argo CD can be configured to monitor this repository path and synchronize these manifests into the staging namespace. The current manifests do not specify a `metadata.namespace`; the namespace will need to be selected by the Argo CD application configuration or supplied during deployment.
-
 ---
 
 # Step 2 — Install Argo CD and Set Up Auto-Sync (staging)
