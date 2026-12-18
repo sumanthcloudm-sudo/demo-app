@@ -2,6 +2,14 @@
 
 ## 1. POC purpose
 
+
+## GitHub Test Repository
+
+Open the GitHub repository to access the POC 1 project:
+
+[POC 1 – GitHub Test Repository](https://github.com/sumanthcloudm-sudo/demo-app)
+
+Start with this README and follow the instructions step by step.
 This POC demonstrates how Kubernetes blocks an unsigned container image and allows an image signed by the approved GitHub Actions workflow.
 
 **Flow:** Build an unsigned image locally → GitHub Actions builds and signs the official image with Cosign using GitHub OIDC → Kyverno verifies the image signature when Kubernetes creates a Pod.
