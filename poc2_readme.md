@@ -140,53 +140,60 @@ This step demonstrates the two required behaviours: create a preview environment
 
 ### Test 1 — Create a preview environment
 
-**1. Create and label a Pull Request in GitHub**
+**Step 1: Open a labelled Pull Request**
 
-Create a feature branch, make a change, commit and push it. Open a Pull Request with `main` as the base branch, then add the exact `preview` label.
+1. Create a feature branch, make a small change, commit it, and push the branch to GitHub.
+2. Open a Pull Request with `main` as the base branch.
+3. Add the exact `preview` label to the open PR.
 
-**2. Run the one-command helper**
+**Step 2: Run the helper once**
 
-From the repository root, switch to `main` and run:
+From the repository root, run these commands:
 
 ```bash
 git switch main
 bash preview.sh
 ```
 
-You do not need to enter a PR number. The script uses GitHub CLI to find open PRs with the exact `preview` label and automatically selects the highest-numbered eligible PR.
+You do not enter a PR number. The helper asks GitHub for open PRs labelled `preview` and automatically selects the highest-numbered one.
 
-**Example**
+**Example: what you will see**
 
-Suppose you pushed a change from feature branch `feature/login-update` and opened PR #123 against `main), then added the `preview` label. When you run the command above, the script finds PR #123 automatically (if it is the highest-numbered open PR carrying that label). It then uses that PR number to wait for the generated preview and opens the matching Argo CD Application in your browser:
+Assume the PR you just opened is PR #123 and it is the highest-numbered open PR with the `preview` label. The helper selects it automatically. The PR number is then used in the generated preview names:
 
-- GitHub Pull Request: `#123`
-- Argo CD Application: `demo-app-pr-123`
-- Kubernetes namespace: `pr-123`
+| Where to look | Automatically generated name |
+|---|---|
+| GitHub Pull Request | `#123` |
+| Argo CD Application | `demo-app-pr-123` |
+| Kubernetes namespace | `pr-123` |
 
-You do not type `123), create the namespace, or apply Kubernetes manifests manually. The number is discovered automatically from GitHub and appears in the generated Argo CD Application.
+You do not type `123), create the namespace, or apply Kubernetes files yourself.
 
-**3. What the script does automatically**
+**Step 3: What happens after you run the command**
 
-- Pulls the latest `main` branch.
-- Finds open Pull Requests carrying the `preview` label and selects the latest one.
-- Counts the open preview PRs and updates the replica count in `deploy/staging/deployment.yaml` to that number.
-- Commits and pushes the tracked change to `main` when a change is present.
-- Waits for the selected PR's Argo CD Application and namespace to appear, then waits for the Deployment to use the latest source commit and become ready.
-- Displays the resources and opens the Argo CD dashboard directly on the selected preview Application.
+The helper:
+1. Pulls the latest `main) branch.
+2. Finds the open PRs carrying the `preview` label and selects the highest PR number.
+3. Counts all open PRs carrying that label and sets the staging Deployment's replica count to that number.
+4. Commits and pushes the staging manifest change to `main) if the file changed.
+5. Waits for the selected PR's Application and namespace to appear and for its Deployment to become ready.
+6. Opens the Argo CD dashboard directly on that PR's preview Application.
 
-**4. Confirm the preview in Argo CD**
+Separately, the ApplicationSet checks GitHub every 60 seconds. It creates an Argo CD Application and a matching namespace for every open PR with the `preview` label. Argo CD then deploys the configured manifests.
 
-The ApplicationSet polls GitHub every 60 seconds. It generates the Application and namespace using the PR number automatically. In the dashboard, confirm the generated Application is `Synced` and `Healthy`, and that its Deployment and pod are ready.
+**Step 4: Check the result in Argo CD**
 
-The PR number is discovered by the script and ApplicationSet; do not type it into a command or create the namespace manually.
+The helper opens the selected preview Application in the Argo CD dashboard. Confirm that it becomes `Synced) and `Healthy), and that the Deployment and pod are ready.
 
-### Test 2 — Automatic cleanup after closing the Pull Request
+### Test 2 — Automatically clean up the preview
 
-1. Return to the same Pull Request in GitHub and select **Close pull request**. You do not need to merge it.
-2. Do not run `kubectl delete` and do not manually delete the Application, namespace or pod.
-3. Wait for the next ApplicationSet poll (approximately 60 seconds), then allow Argo CD to process the deletion.
-4. Refresh the Argo CD dashboard. The generated preview Application should disappear. Argo CD's Application finalizer cleans up the resources managed by that Application, including the preview namespace and its pod.
-5. Confirm in the dashboard that the preview Application and its resources have been removed. No PR number or manual cleanup command is required.
+1. Go back to the same PR in GitHub and click **Close pull request**. Do not merge it.
+2. Do not run a delete command. Do not manually delete the Application, namespace, Deployment, or pod.
+3. Wait for the ApplicationSet's next GitHub check (up to approximately 60 seconds), then allow Argo CD to process the removal.
+4. Refresh the Argo CD dashboard. The preview Application for that closed PR should disappear.
+5. Argo CD automatically removes the resources managed by that preview Application, including the preview namespace and its pod. Confirm they are gone in the dashboard.
+
+**In simple terms:** adding the `preview` label makes the preview get created; closing the PR makes the preview get deleted. The helper is used to select the latest labelled PR, wait for its deployment, and open it in Argo CD. ApplicationSet and Argo CD perform the automatic creation and cleanup.
 
 **What to demonstrate:** Create and label a PR, run `bash preview.sh` once, and show that the helper selects the latest eligible PR and opens its preview Application in Argo CD. Then close that same PR in GitHub and show that ApplicationSet and Argo CD automatically remove the preview Application and its managed resources.
 
