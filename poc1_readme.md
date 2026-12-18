@@ -14,7 +14,7 @@ This POC demonstrates how Kubernetes blocks an unsigned container image and allo
 
 https://github.com/sumanthcloudm-sudo/demo-app
 
-All POC 1 project files are maintained in this repository. Review the files in the following order.
+Open the files one by one in the order listed in Section 3, starting with **1. Dockerfile** and continuing through **7. Service file**. This order explains how the application is built, how GitHub Actions signs the container image, and how Kyverno verifies the image before Kubernetes allows deployment.
 
 ## 3. Project files — open in this order
 
