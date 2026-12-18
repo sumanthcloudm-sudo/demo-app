@@ -136,17 +136,32 @@ Use `sudo` with Docker commands if your Linux user does not have permission to a
 
 1. Install Homebrew if it is not already installed: [Homebrew installation](https://brew.sh/).
 
-2. Install Git, kind, kubectl, and Docker Desktop:
+2. Install Git and Docker Desktop:
 
 ```bash
-brew install git kind kubectl
+brew install git
 brew install --cask docker
 open -a Docker
 ```
 
 Wait for Docker Desktop to finish starting.
 
-3. Check the installations:
+3. Install the project-pinned kind and kubectl versions:
+
+```bash
+mkdir -p "$HOME/bin"
+case "$(uname -m)" in
+  arm64) ARCH=arm64 ;;
+  x86_64) ARCH=amd64 ;;
+  *) echo "Unsupported Mac architecture"; exit 1 ;;
+esac
+curl -fsSLo "$HOME/bin/kind" "https://kind.sigs.k8s.io/dl/v0.31.0/kind-darwin-${ARCH}"
+curl -fsSLo "$HOME/bin/kubectl" "https://dl.k8s.io/release/v1.35.0/bin/darwin/${ARCH}/kubectl"
+chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl"
+export PATH="$HOME/bin:$PATH"
+```
+
+4. Check the installations:
 
 ```bash
 git --version
