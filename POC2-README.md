@@ -38,19 +38,6 @@ The Deployment maintains the requested four application pods and applies the con
 
 The Service uses that same label to find the application pods and gives other workloads inside the cluster a stable service endpoint on port 8080. Because the target is named `http`, it maps to the Deployment container's port named `http` (8080).
 
-## 6. Verification
-
-The repository includes `scripts/deploy-signed.sh`, which applies the Deployment (after substituting an image value into a temporary copy), applies the Service, checks rollout status, and lists matching Deployment, pod, and Service resources. The commands present in that script are:
-
-```sh
-kubectl apply -f "$TMP"
-kubectl apply -f deploy/staging/service.yaml
-kubectl rollout status deployment/demo-app --timeout=3m
-kubectl get deployment,pods,service -l app=demo-app
-```
-
-No captured output or result for these commands is recorded in the repository. Therefore, successful deployment or rollout is not claimed here. These commands document the available deployment verification procedure; they are not evidence that the manifests have already been verified in a cluster.
-
 ## 7. Implementation Outcome
 
 The staging Deployment and Service manifests are present in version control and describe the application workload and its internal service access. In Step 2, Argo CD can be configured to monitor this repository path and synchronize these manifests into the staging namespace. The current manifests do not specify a `metadata.namespace`; the namespace will need to be selected by the Argo CD application configuration or supplied during deployment. Argo CD setup and automatic deployment are not implemented in this step.
