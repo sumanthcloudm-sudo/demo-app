@@ -146,13 +146,24 @@ Create a feature branch, make a change, commit and push it. Open a Pull Request 
 
 **2. Run the one-command helper**
 
-From the repository root, on the `main` branch, run:
+From the repository root, switch to `main` and run:
 
 ```bash
+git switch main
 bash preview.sh
 ```
 
 You do not need to enter a PR number. The script uses GitHub CLI to find open PRs with the exact `preview` label and automatically selects the highest-numbered eligible PR.
+
+**Example**
+
+Suppose you pushed a change from feature branch `feature/login-update` and opened PR #123 against `main), then added the `preview` label. When you run the command above, the script finds PR #123 automatically (if it is the highest-numbered open PR carrying that label). It then uses that PR number to wait for the generated preview and opens the matching Argo CD Application in your browser:
+
+- GitHub Pull Request: `#123`
+- Argo CD Application: `demo-app-pr-123`
+- Kubernetes namespace: `pr-123`
+
+You do not type `123), create the namespace, or apply Kubernetes manifests manually. The number is discovered automatically from GitHub and appears in the generated Argo CD Application.
 
 **3. What the script does automatically**
 
