@@ -12,21 +12,21 @@ This POC demonstrates how Kubernetes blocks an unsigned container image and allo
 
 **Open the POC 1 test repository:**
 
-[https://github.com/sumanthcloudm-sudo/demo-app](https://github.com/sumanthcloudm-sudo/demo-app)
+https://github.com/sumanthcloudm-sudo/demo-app
 
 All POC 1 project files are maintained in this repository. Review the files in the following order.
 
 ## 3. Project files — open in this order
 
-| Order | GitHub file or folder | What it is used for |
+| Order | File or folder name | What it is used for |
 |---|---|---|
-| 1 | [Dockerfile](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/Dockerfile) | Defines how the Hello World Java application is packaged into a Docker container image. |
-| 2 | [pom.xml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/pom.xml) | Java project configuration and dependencies. |
-| 3 | [Application source code](https://github.com/sumanthcloudm-sudo/demo-app/tree/main/src/main/java/com/demo) | Contains the Hello World application code that runs inside the container. |
-| 4 | [GitHub Actions workflow — build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml) | Builds and pushes the image to GHCR, signs it with Cosign using GitHub OIDC, verifies the signature, and updates the deployment manifest with the signed image digest. |
-| 5 | [Kyverno policy — verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml) | Checks that the image has a trusted signature. It blocks unsigned or untrusted images. |
-| 6 | [Kubernetes deployment — deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml) | Defines the application Deployment. The workflow updates this file with the signed image digest. |
-| 7 | [Kubernetes service — service.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/service.yaml) | Defines how the application is exposed inside the Kubernetes cluster. |
+| 1 | `Dockerfile` | Defines how the Hello World Java application is packaged into a Docker container image. |
+| 2 | `pom.xml` | Contains Java project configuration and dependencies. |
+| 3 | `src/main/java/com/demo/` | Contains the Hello World application source code that runs inside the container. |
+| 4 | `.github/workflows/build-and-sign.yml` | Builds and pushes the image to GHCR, signs it with Cosign using GitHub OIDC, verifies the signature, and updates the deployment manifest with the signed image digest. |
+| 5 | `policies/verify-image.yaml` | Checks that the image has a trusted signature. It blocks unsigned or untrusted images. |
+| 6 | `deploy/staging/deployment.yaml` | Defines the Kubernetes Deployment. The workflow updates this file with the signed image digest. |
+| 7 | `deploy/staging/service.yaml` | Defines how the application is exposed inside the Kubernetes cluster. |
 
 **Important:** The GitHub Actions workflow and Kyverno policy must trust the same workflow identity. The configured identity is the `build-and-sign.yml` workflow on the repository's `main` branch.
 
@@ -150,9 +150,9 @@ This unsigned image is used for Test 1.
 
 ## 6. Run GitHub Actions to build and sign the official image
 
-Open the workflow file listed in Section 3:
+The workflow file is located at:
 
-[.github/workflows/build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml)
+`.github/workflows/build-and-sign.yml`
 
 1. Push your POC 1 files to the repository's `main` branch.
 2. Open the repository on GitHub and select **Actions**.
@@ -161,9 +161,9 @@ Open the workflow file listed in Section 3:
 
 The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest.
 
-The deployment manifest is:
+The deployment manifest is located at:
 
-[deploy/staging/deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml)
+`deploy/staging/deployment.yaml`
 
 **Important:** Test 2 uses the exact digest written to the deployment manifest by the workflow. Do not substitute the mutable `:signed` tag.
 
@@ -202,9 +202,9 @@ Expected: Kyverno Pods are running and its deployments are available.
 
 ## 9. Apply the Kyverno signature policy
 
-Open the policy file listed in Section 3:
+The policy file is located at:
 
-[policies/verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml)
+`policies/verify-image.yaml`
 
 It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
 
