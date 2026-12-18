@@ -1,27 +1,52 @@
 # DevOps POC 1: Container Signing and Automated Deployment Gate
 
-## 1. POC overview
+## 1. POC purpose
 
-This POC demonstrates how to stop unsigned container images from running in Kubernetes.
+This POC demonstrates how Kubernetes blocks an unsigned container image and allows an image signed by the approved GitHub Actions workflow.
 
-**Workflow:** A developer builds and pushes an unsigned Java image to GHCR. GitHub Actions builds the release image, signs it with Cosign using GitHub OIDC, and verifies the signature. A local kind cluster runs Kyverno, which checks image signatures when Pods are created. The unsigned image should be rejected; the trusted signed image should be admitted.
+**Flow:** Build an unsigned image locally → GitHub Actions builds and signs the official image with Cosign using GitHub OIDC → Kyverno verifies the image signature when Kubernetes creates a Pod.
 
-**Tools:** Git, Docker, GHCR, GitHub Actions, Cosign, kind, kubectl, Helm, and Kyverno.
+**Tools:** Git, Docker, GitHub Actions, GHCR, Cosign, kind, kubectl, Helm, and Kyverno.
 
-## 2. Repository files
+## 2. Start here: use the shared folder
 
-| File or folder | Purpose |
+The prepared POC 1 files are available in the shared folder provided for this task.
+
+**New to this POC? Follow these steps:**
+
+1. Open the shared folder and go through the prepared files.
+2. Create the same folder structure in your GitHub repository.
+3. Copy each prepared file into the matching location shown below. Keep the filenames and folder names exactly the same.
+4. Open the linked GitHub files to check where each file belongs.
+
+| File | Where it belongs / purpose |
 |---|---|
-| Dockerfile | Defines how the Java application is packaged and run as a Docker container. |
-| src/ and pom.xml | Contain the Java application source code and Maven project configuration. |
-| .github/workflows/build-and-sign.yml | Automates building, publishing, signing, and verifying the Docker image using GitHub Actions. |
-| policies/verify-image.yaml | Defines the Kyverno policy that checks image signatures and blocks unsigned images. |
-| deploy/ | Contains Kubernetes configuration files for deploying and exposing the application. |
-| argocd/ | Contains Argo CD configuration that connects the Git repository to the Kubernetes cluster and manages application deployment through GitOps. |
+| [Dockerfile](Dockerfile) | Repository root. Builds the Java application container. |
+| [pom.xml](pom.xml) | Repository root. Java project configuration. |
+| [DemoApp.java](src/main/java/com/demo/DemoApp.java) | Java application source. |
+| [build-and-sign.yml](.github/workflows/build-and-sign.yml) | GitHub Actions workflow that builds, pushes, signs, and verifies the image. |
+| [verify-image.yaml](policies/verify-image.yaml) | Kyverno policy that verifies image signatures and rejects unsigned images. |
+| [deployment.yaml](deploy/staging/deployment.yaml) | Kubernetes Deployment configuration. |
+| [service.yaml](deploy/staging/service.yaml) | Kubernetes Service configuration. |
 
-## 3. Prerequisites
+The repository folder structure should look like this:
 
-Install the tools for your operating system. Docker must be running before building images or creating the kind cluster.
+```text
+demo-app/
+├── README.md
+├── Dockerfile
+├── pom.xml
+├── src/main/java/com/demo/DemoApp.java
+├── .github/workflows/build-and-sign.yml
+├── policies/verify-image.yaml
+└── deploy/staging/
+    ├── deployment.yaml
+    └── service.yaml
+```
+
+## 3. Install prerequisites
+
+Install the tools for your operating system. Start Docker before running the POC commands.
 
 ### Windows 10/11 — PowerShell
 
@@ -33,55 +58,26 @@ winget install Kubernetes.kubectl
 winget install Helm.Helm
 ```
 
-Start Docker Desktop. Open a new Git Bash terminal for the commands below.
+Start Docker Desktop. Use Git Bash for the POC commands.
 
 ### Ubuntu Linux / Ubuntu on WSL2 — Bash
 
-**1. Update Ubuntu and install Git prerequisites:**
+Install Git prerequisites:
 
 ```bash
 sudo apt update
 sudo apt install -y git ca-certificates curl
 ```
 
-**2. Install Docker Engine:**
-
-Open the [official Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Under **Install using the apt repository**, complete Step 1 to set up Docker's apt repository. Then complete Step 2 by running:
+Install Docker Engine by following the [official Docker Ubuntu installation guide](https://docs.docker.com/engine/install/ubuntu/). Complete the apt repository setup, then install and start Docker:
 
 ```bash
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
-**3. Start Docker:**
-
-```bash
 sudo systemctl enable --now docker
-```
-
-**4. Verify Docker:**
-
-```bash
-sudo docker run hello-world
-docker --version
-```
-
-**5. Allow your Linux user to access Docker:**
-
-The following commands allow you to run Docker and kind without prefixing every command with `sudo`:
-
-```bash
 sudo usermod -aG docker "$USER"
 newgrp docker
-docker run hello-world
-docker info
 ```
-
-If group membership is not active in your current session, log out of Ubuntu and sign in again, then run `docker info`.
-
-**Security note:** Membership in the `docker` group grants root-level privileges on the machine. Only add trusted users to this group.
-
-**Note:** The Docker installation command works only after you have completed the repository setup in the official guide. On WSL2, Docker service startup with systemctl requires systemd to be enabled.
 
 Install kubectl and Helm:
 
@@ -98,11 +94,9 @@ chmod +x ./kind
 sudo mv ./kind /usr/local/bin/kind
 ```
 
-For ARM64, replace kind-linux-amd64 in the download URL with kind-linux-arm64.
+For ARM64, use `kind-linux-arm64` in the download URL.
 
 ### macOS — Terminal
-
-Install Homebrew if needed from [brew.sh](https://brew.sh/), then run:
 
 ```bash
 brew install git kind kubectl helm
@@ -111,9 +105,9 @@ brew install --cask docker
 
 Start Docker Desktop from Applications.
 
-### Verify installations
+### Check installed versions
 
-Run in Git Bash, Ubuntu Bash, or macOS Terminal:
+Run these commands in Git Bash, Ubuntu Bash, or macOS Terminal:
 
 ```bash
 git --version
@@ -125,35 +119,28 @@ helm version
 docker info
 ```
 
-Each version command should print a version. docker info should connect successfully to Docker Engine.
+## 4. Get the repository and build an unsigned image
 
-## 4. Build and push the unsigned image
-
-### 4.1 Clone the repository
+If you have not already cloned the repository:
 
 ```bash
 git clone https://github.com/sumanthcloudm-sudo/demo-app.git
 cd demo-app
 ```
 
-If you already cloned the repository, open a terminal in that repository instead. Run the commands from the directory containing the Dockerfile.
-
-### 4.2 Build the image
+Run the following commands from the repository root (the folder containing the Dockerfile):
 
 ```bash
 docker build -t ghcr.io/sumanthcloudm-sudo/demo-app:unsigned .
 docker image ls ghcr.io/sumanthcloudm-sudo/demo-app
 ```
 
-Expected: the image list includes the unsigned tag.
+### Sign in to GitHub Container Registry (GHCR)
 
-### 4.3 Authenticate to GHCR
+A laptop needs its own registry authentication. The GitHub Actions `GITHUB_TOKEN` is not automatically available on your laptop.
 
-A laptop needs its own registry authentication. The GITHUB_TOKEN used by GitHub Actions is not automatically available on your laptop.
-
-1. Create a [GitHub personal access token (classic)](https://github.com/settings/tokens) with the write:packages scope.
-2. Ensure your GitHub account has permission to publish to this repository's GHCR package.
-3. In Git Bash, enter your username and paste your token when prompted:
+1. Create a [GitHub personal access token (classic)](https://github.com/settings/tokens) with the `write:packages` scope.
+2. Sign in using Git Bash:
 
 ```bash
 read -rp "GitHub username: " GH_USERNAME
@@ -163,42 +150,32 @@ printf '%s' "$CR_PAT" | docker login ghcr.io -u "$GH_USERNAME" --password-stdin
 unset CR_PAT
 ```
 
-Expected: Login Succeeded.
+Expected: `Login Succeeded`.
 
-Never put the token in this README, source code, screenshots, or Git commits. Public access to this repository does not automatically grant permission to push to its GHCR package. If you use a fork, update the image names and trusted identity consistently in the workflow and Kyverno policy.
+Do not put the token in this README, source code, screenshots, or Git commits. Your account must have permission to publish to this GHCR package.
 
-### 4.4 Push the unsigned image
+Push the unsigned image:
 
 ```bash
 docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
-docker image inspect ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-Expected: Docker completes the push. This image is intentionally unsigned and is used for Test 1.
+This unsigned image is used for Test 1.
 
-## 5. Run GitHub Actions to build, sign, and verify
+## 5. Run GitHub Actions to build and sign the official image
 
-The workflow is [build-and-sign.yml](.github/workflows/build-and-sign.yml). It runs on a push to main or can be started manually with workflow_dispatch.
+The workflow is [build-and-sign.yml](.github/workflows/build-and-sign.yml).
 
-The workflow:
-1. Checks out the repository and configures Docker Buildx.
-2. Logs in to GHCR using the workflow's GITHUB_TOKEN.
-3. Builds and pushes the signed and commit-SHA image tags.
-4. Uses Cosign and GitHub OIDC to sign the image digest (keyless signing).
-5. Verifies the signature and checks the expected GitHub workflow identity.
-6. Updates deploy/staging/deployment.yaml to reference the signed image digest and pushes that change to main.
+1. Push your POC 1 files to the repository's `main` branch.
+2. Open the repository on GitHub and select **Actions**.
+3. Select **Build Sign and Verify Docker Image**.
+4. Open the latest run and wait for it to complete successfully.
 
-The workflow requires contents: write, packages: write, and id-token: write permissions.
+The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates [deploy/staging/deployment.yaml](deploy/staging/deployment.yaml) with the signed image digest.
 
-**Check the run:** On GitHub, open the **Actions** tab, select **Build Sign and Verify Docker Image**, and open the latest run. Confirm that build, push, signing, verification, and the deployment-manifest update succeed. Wait for a successful run before continuing.
+**Important:** Test 2 uses the exact digest written to the deployment manifest by the workflow. Do not substitute the mutable `:signed` tag.
 
-Image references:
-- Unsigned test image: `ghcr.io/sumanthcloudm-sudo/demo-app:unsigned`
-- Signed image: the workflow-generated immutable digest recorded in `deploy/staging/deployment.yaml` (for example, `ghcr.io/sumanthcloudm-sudo/demo-app@sha256:<digest>`).
-
-The workflow signs the image digest, not the mutable `:signed` tag. Use the digest-pinned reference for the admission test so the exact image being tested is the image whose signature was verified.
-
-## 6. Create the local Kubernetes cluster
+## 6. Create the local kind cluster
 
 Make sure Docker is running:
 
@@ -208,40 +185,32 @@ kind get clusters
 kubectl config current-context
 ```
 
-The context should be kind-signing-demo. If another context is active, switch to the POC cluster:
+The context should be `kind-signing-demo`. If needed, switch to it:
 
 ```bash
 kubectl config use-context kind-signing-demo
 kubectl get nodes
 ```
 
-Expected: the signing-demo cluster exists and its control-plane node is Ready.
+Expected: the control-plane node is Ready.
 
-## 7. Install Kyverno with Helm
+## 7. Install Kyverno
 
-Helm is the package manager used to install Kyverno into Kubernetes. Installing Helm on your laptop does not install Kyverno; these commands install Kyverno into the cluster:
+Helm is used to install Kyverno into the Kubernetes cluster. Installing Helm on your laptop does not install Kyverno.
 
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
 helm repo update
 helm install kyverno kyverno/kyverno --version 3.10.0 --namespace kyverno --create-namespace
-```
-
-Wait for Kyverno deployments and check the installation:
-
-```bash
 kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180s
 kubectl get pods -n kyverno
-helm list -n kyverno
 ```
 
-Expected: the Kyverno release is listed and its deployments become available.
+Expected: Kyverno Pods are running and its deployments are available.
 
-## 8. Apply the image-signature policy
+## 8. Apply the Kyverno signature policy
 
-The policy is [policies/verify-image.yaml](policies/verify-image.yaml). It checks Pod creation for images in this POC's GHCR namespace. It trusts keyless signatures from GitHub Actions OIDC for this repository's main-branch workflow. With failureAction: Enforce, a missing or invalid trusted signature causes Pod admission to be denied.
-
-Apply and inspect the policy:
+The policy file is [policies/verify-image.yaml](policies/verify-image.yaml). It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
 
 ```bash
 kubectl apply -f policies/verify-image.yaml
@@ -249,29 +218,29 @@ kubectl get clusterpolicy verify-demo-app-signature
 kubectl describe clusterpolicy verify-demo-app-signature
 ```
 
-Expected: the verify-demo-app-signature ClusterPolicy is present and its rule uses Enforce mode.
+Expected: the `verify-demo-app-signature` ClusterPolicy is created.
 
-## 9. Run the two tests
+## 9. Test 1 — unsigned image must be blocked
 
-Confirm that kubectl is using the POC cluster:
+Confirm the active cluster:
 
 ```bash
 kubectl config current-context
 ```
 
-Expected context: kind-signing-demo.
-
-### Test 1 — unsigned image must be rejected
+Run:
 
 ```bash
 kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 ```
 
-**Expected result:** Kyverno denies Pod admission because the image does not have a valid signature from the trusted GitHub Actions workflow. Capture a screenshot of the rejection message.
+**Expected result:** Kyverno rejects Pod creation because the unsigned image does not have a valid signature from the trusted GitHub Actions workflow. Save a screenshot of the rejection.
 
-### Test 2 — signed image must be admitted
+## 10. Test 2 — signed image must be allowed
 
-After the GitHub Actions workflow completes successfully, it updates `deploy/staging/deployment.yaml` with the exact signed image digest. Read that digest-pinned image reference and use it for the test:
+Wait until the GitHub Actions workflow has completed successfully and updated `deploy/staging/deployment.yaml`.
+
+Run these commands from the repository root to read the signed image digest from that file and create a Pod:
 
 ```bash
 IMAGE="$(sed -n 's/^[[:space:]]*image:[[:space:]]*//p' deploy/staging/deployment.yaml | head -n 1)"
@@ -286,42 +255,35 @@ kubectl get pod test-good
 kubectl wait --for=condition=Ready pod/test-good --timeout=180s
 ```
 
-**Expected result:** Kyverno admits the Pod because this exact image digest has a valid trusted signature. The Pod should reach Running/Ready. Capture a screenshot showing the successful Pod.
+**Expected result:** Kyverno admits the Pod because the exact image digest has a valid signature from the trusted GitHub Actions workflow. The Pod should become Ready. Save a screenshot showing the successful Pod.
 
-Using the digest from the workflow-updated manifest avoids relying on the mutable `:signed` tag and ensures the test checks the image that the workflow actually signed.
-
-If the Pod shows ImagePullBackOff, inspect it:
+If the Pod shows `ImagePullBackOff`, inspect it:
 
 ```bash
 kubectl describe pod test-good
 ```
 
-Check that the GHCR package is public or that the cluster has permission to pull it. Admission approval and successful image startup are separate checks.
+Admission approval and successful image pulling are separate checks. Confirm that the GHCR package is public or that the cluster has permission to pull it.
 
-## 10. Cleanup
+## 11. Cleanup
 
-After capturing the successful-test screenshot:
+After saving the test evidence:
 
 ```bash
 kubectl delete pod test-good
-```
-
-To delete the local kind cluster when the demonstration is finished:
-
-```bash
 kind delete cluster --name signing-demo
 ```
 
-## 11. Expected POC outcome
+## 12. Expected POC result
 
-| Test | Expected outcome | What it demonstrates |
-|---|---|---|
-| Unsigned image | Rejected by Kyverno | Untrusted images cannot be admitted. |
-| Signed image | Admitted; Pod becomes Ready | An image signed by the approved GitHub Actions workflow is trusted. |
+| Test | Expected result |
+|---|---|
+| Test 1: unsigned image | Blocked by Kyverno. |
+| Test 2: signed image | Admitted by Kyverno; Pod becomes Ready. |
 
-**Demo evidence:**
+**Demo evidence to capture:**
 1. GitHub Actions run showing successful build, signing, and verification.
-2. Terminal output showing Test 1 rejected.
-3. Terminal output showing Test 2 admitted and the Pod Ready.
+2. Test 1 terminal output showing the unsigned image was rejected.
+3. Test 2 terminal output showing the signed image was admitted and the Pod became Ready.
 
-**Security result:** Automated image signing and Kubernetes admission control enforce that only images signed by the trusted GitHub Actions workflow are allowed to run.
+**Security result:** Kubernetes admission control allows only container images signed by the trusted GitHub Actions workflow.
