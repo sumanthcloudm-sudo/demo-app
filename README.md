@@ -140,14 +140,18 @@ This unsigned image is used for Test 1.
 
 ## 5. Run GitHub Actions to build and sign the official image
 
-The workflow is [build-and-sign.yml](.github/workflows/build-and-sign.yml).
+The required workflow file is already available in the **POC1 folder inside the shared folder**. Find it in:
+
+`.github/workflows/build-and-sign.yml`
 
 1. Push your POC 1 files to the repository's `main` branch.
 2. Open the repository on GitHub and select **Actions**.
 3. Select **Build Sign and Verify Docker Image**.
 4. Open the latest run and wait for it to complete successfully.
 
-The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates [deploy/staging/deployment.yaml](deploy/staging/deployment.yaml) with the signed image digest.
+The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest. The deployment manifest is also included in the POC1 shared folder under:
+
+`deploy/staging/deployment.yaml`
 
 **Important:** Test 2 uses the exact digest written to the deployment manifest by the workflow. Do not substitute the mutable `:signed` tag.
 
