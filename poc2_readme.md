@@ -20,7 +20,7 @@ This POC uses Argo CD to deploy Kubernetes manifests from Git and an Argo CD App
 | [`deploy/staging/service.yaml`](deploy/staging/service.yaml) | Internal ClusterIP Service on port 8080. |
 | [`argocd/staging-application.yaml`](argocd/staging-application.yaml) | Argo CD Application watching `main/deploy/staging` and deploying to `staging`. |
 | [`argocd/pr-previews.yaml`](argocd/pr-previews.yaml) | ApplicationSet that discovers open PRs labelled `preview`. |
-| [`preview.sh`](preview.sh) | Optional helper for selecting and checking a preview PR. |
+| [`preview.sh`](preview.sh) | One-command helper that selects the latest open PR labelled `preview`, updates the staging replica count, waits for its preview to become ready, and opens that preview in Argo CD. |
 
 **How it works:** Git is the desired-state source. Argo CD watches the staging directory and automatically reconciles Kubernetes resources. The ApplicationSet polls GitHub every 60 seconds and creates an Application named `demo-app-pr-<number>` targeting namespace `pr-<number>` for each matching PR. Closing the PR removes it from discovery; Argo CD then cleans up the generated Application and its managed resources through its deletion/finalizer process.
 
@@ -134,61 +134,54 @@ This step demonstrates the two required behaviours: create a preview environment
 - The existing kind cluster is running and kubectl context is `kind-signing-demo`.
 - Argo CD and the ApplicationSet are installed.
 - The `github-pr-token` Secret exists in namespace `argocd` and allows the ApplicationSet to read PR metadata.
-- Git and GitHub CLI are authenticated. The script uses GitHub CLI to find PRs and Git credentials to push to `main`.
-- Run the script from the repository root in a compatible Bash terminal (for example, Git Bash on Windows with `powershell.exe` available).
-- Switch to `main` and review `git status --short` before running it.
+- GitHub CLI (`gh`) is installed and authenticated; Git is authenticated with permission to push to `main`.
+- Run the helper from the repository root in a compatible Bash terminal. On Windows, use Git Bash with `powershell.exe` available.
+- Switch to `main` and review `git status --short` before running the helper. The script pulls from `origin/main`, edits the staging replica count, and may commit and push that change to `main`.
 
-### Test 1 — Create a preview environment (automatic)
+### Test 1 — Create a preview environment
 
 **1. Create and label a Pull Request in GitHub**
 
 Create a feature branch, make a change, commit and push it. Open a Pull Request with `main` as the base branch, then add the exact `preview` label.
 
-**2. Wait for Argo CD — no script or PR number is required**
+**2. Run the one-command helper**
 
-Wait approximately 60 seconds for the ApplicationSet GitHub poll, then allow Argo CD time to reconcile the generated Application. You do not need to run `preview.sh`, type the PR number, create a namespace manually, or run `kubectl apply`.
-
-**3. Confirm the preview appears in Argo CD**
-
-Open the Argo CD dashboard and look for the automatically generated Application. The PR number is taken from GitHub by the ApplicationSet and appears in the generated Application name:
-
-- Example PR number: `123`
-- Argo CD Application: `demo-app-pr-123`
-- Kubernetes namespace: `pr-123`
-
-The ApplicationSet polls GitHub every 60 seconds, filters for open PRs carrying the `preview` label, and generates one Application per matching PR. Argo CD creates the corresponding namespace and deploys the configured workload.
-
-You can verify the same result from the terminal (replace `123` with the number shown in the GitHub PR and Argo CD dashboard):
+From the repository root, on the `main` branch, run:
 
 ```bash
-kubectl get application demo-app-pr-123 -n argocd
-kubectl get namespace pr-123
-kubectl get deployment demo-app -n pr-123
-kubectl get pods -n pr-123
+bash preview.sh
 ```
 
-Confirm that the Application is `Synced` and `Healthy`, and that the Deployment and pod are ready.
+You do not need to enter a PR number. The script uses GitHub CLI to find open PRs with the exact `preview` label and automatically selects the highest-numbered eligible PR.
+
+**3. What the script does automatically**
+
+- Pulls the latest `main` branch.
+- Finds open Pull Requests carrying the `preview` label and selects the latest one.
+- Counts the open preview PRs and updates the replica count in `deploy/staging/deployment.yaml` to that number.
+- Commits and pushes the tracked change to `main` when a change is present.
+- Waits for the selected PR's Argo CD Application and namespace to appear, then waits for the Deployment to use the latest source commit and become ready.
+- Displays the resources and opens the Argo CD dashboard directly on the selected preview Application.
+
+**4. Confirm the preview in Argo CD**
+
+The ApplicationSet polls GitHub every 60 seconds. It generates the Application and namespace using the PR number automatically. In the dashboard, confirm the generated Application is `Synced` and `Healthy`, and that its Deployment and pod are ready.
+
+The PR number is discovered by the script and ApplicationSet; do not type it into a command or create the namespace manually.
 
 ### Test 2 — Automatic cleanup after closing the Pull Request
 
 1. Return to the same Pull Request in GitHub and select **Close pull request**. You do not need to merge it.
 2. Do not run `kubectl delete` and do not manually delete the Application, namespace or pod.
 3. Wait for the next ApplicationSet poll (approximately 60 seconds), then allow Argo CD to process the deletion.
-4. Refresh the Argo CD dashboard. The generated Application `demo-app-pr-123` should disappear. Argo CD's Application finalizer cleans up the resources managed by that Application, including the preview namespace and its pod.
-5. Verify from the terminal:
+4. Refresh the Argo CD dashboard. The generated preview Application should disappear. Argo CD's Application finalizer cleans up the resources managed by that Application, including the preview namespace and its pod.
+5. Confirm in the dashboard that the preview Application and its resources have been removed. No PR number or manual cleanup command is required.
 
-```bash
-kubectl get application demo-app-pr-123 -n argocd
-kubectl get namespace pr-123
-```
-
-After cleanup is complete, both commands should report `NotFound`. If the namespace shows `Terminating`, cleanup has started but is not complete. Wait for finalizers to finish and investigate events if it remains stuck.
-
-**What to demonstrate:** Open and label the PR, wait for the PR-number-based Application and namespace to appear automatically in Argo CD, then close the same PR and show the Application, namespace and pod are cleaned up automatically.
+**What to demonstrate:** Create and label a PR, run `bash preview.sh` once, and show that the helper selects the latest eligible PR and opens its preview Application in Argo CD. Then close that same PR in GitHub and show that ApplicationSet and Argo CD automatically remove the preview Application and its managed resources.
 
 **Important source limitation:** The current ApplicationSet template uses `targetRevision: main` and `path: deploy/staging`. It creates a separate namespace for each eligible PR, but currently deploys the manifests from `main`, not the PR's feature branch.
 
-**About `preview.sh`:** This helper is not needed for either acceptance test above. The ApplicationSet and Argo CD perform PR discovery, preview creation and cleanup automatically. The script is an optional, separate helper that selects a PR, changes the staging replica count, and can commit and push tracked changes to `main`; do not run it as part of this simple create/cleanup demonstration.
+**Important script side effect:** `preview.sh` is not a read-only dashboard launcher. It updates the replica count in the tracked staging Deployment manifest and can commit and push that change to `main`. Review your working tree before running it. The script is used for the one-command preview demonstration; closing the PR—not the script—triggers automatic cleanup.
 
 ## 9. 10-minute demo and acceptance checklist
 
