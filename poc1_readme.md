@@ -2,38 +2,35 @@
 
 ## 1. POC purpose
 
-
-## GitHub Test Repository
-
-Open the GitHub repository to access the POC 1 project:
-
-[POC 1 – GitHub Test Repository](https://github.com/sumanthcloudm-sudo/demo-app)
-
-Start with this README and follow the instructions step by step.
 This POC demonstrates how Kubernetes blocks an unsigned container image and allows an image signed by the approved GitHub Actions workflow.
 
-**Flow:** Build an unsigned image locally → GitHub Actions builds and signs the official image with Cosign using GitHub OIDC → Kyverno verifies the image signature when Kubernetes creates a Pod.
+**Main flow:** Build an unsigned image locally → GitHub Actions builds and signs the official image with Cosign using GitHub OIDC → Kyverno verifies the image signature when Kubernetes creates a Pod.
 
-**Tools:** Git, Docker, GitHub Actions, GHCR, Cosign, kind, kubectl, Helm, and Kyverno.
+**Tools:** Git, Docker, GitHub Actions, GitHub Container Registry (GHCR), Cosign, kind, kubectl, Helm, and Kyverno.
 
-## 2. Start here: POC 1 shared folder
+## 2. GitHub repository
 
-All POC 1 files are organized in the shared team folder:
+**Open the POC 1 test repository:**
 
-**AccIDion - Shared Team Folder → Engineering-Docs → Infra-doc → POC1 README**
+[https://github.com/sumanthcloudm-sudo/demo-app](https://github.com/sumanthcloudm-sudo/demo-app)
 
-Follow this order:
+All POC 1 project files are maintained in this repository. Review the files in the following order.
 
-1. Open the shared team folder and go to **Engineering-Docs → Infra-doc → POC1 README**.
-2. Review the POC 1 folder and its prepared files and subfolders.
-3. Use the provided project files when building the application and Docker image.
-4. Use the provided GitHub Actions workflow for building, signing, and verifying the image.
-5. Use the provided Kyverno policy and deployment files for the Kubernetes tests.
-6. Follow Sections 3–12 of this README in order to install the tools, configure the local cluster, and run both tests.
+## 3. Project files — open in this order
 
-The shared folder contains the prepared POC 1 files. Refer to those files by their folder and file names; there is no need to search for separate file links.
+| Order | GitHub file or folder | What it is used for |
+|---|---|---|
+| 1 | [Dockerfile](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/Dockerfile) | Defines how the Hello World Java application is packaged into a Docker container image. |
+| 2 | [pom.xml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/pom.xml) | Java project configuration and dependencies. |
+| 3 | [Application source code](https://github.com/sumanthcloudm-sudo/demo-app/tree/main/src/main/java/com/demo) | Contains the Hello World application code that runs inside the container. |
+| 4 | [GitHub Actions workflow — build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml) | Builds and pushes the image to GHCR, signs it with Cosign using GitHub OIDC, verifies the signature, and updates the deployment manifest with the signed image digest. |
+| 5 | [Kyverno policy — verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml) | Checks that the image has a trusted signature. It blocks unsigned or untrusted images. |
+| 6 | [Kubernetes deployment — deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml) | Defines the application Deployment. The workflow updates this file with the signed image digest. |
+| 7 | [Kubernetes service — service.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/service.yaml) | Defines how the application is exposed inside the Kubernetes cluster. |
 
-## 3. Install prerequisites
+**Important:** The GitHub Actions workflow and Kyverno policy must trust the same workflow identity. The configured identity is the `build-and-sign.yml` workflow on the repository's `main` branch.
+
+## 4. Install prerequisites
 
 Install the tools for your operating system. Start Docker before running the POC commands.
 
@@ -108,9 +105,9 @@ helm version
 docker info
 ```
 
-## 4. Get the repository and build an unsigned image
+## 5. Get the repository and build an unsigned image
 
-If you have not already cloned the repository:
+Clone the repository and move into its folder:
 
 ```bash
 git clone https://github.com/sumanthcloudm-sudo/demo-app.git
@@ -151,28 +148,26 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 This unsigned image is used for Test 1.
 
-## 5. Run GitHub Actions to build and sign the official image
+## 6. Run GitHub Actions to build and sign the official image
 
-Use the workflow file already provided in the shared folder:
+Open the workflow file listed in Section 3:
 
-`.github/workflows/build-and-sign.yml`
-
-Find it inside **POC1 README → .github → workflows**.
+[.github/workflows/build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/build-and-sign.yml)
 
 1. Push your POC 1 files to the repository's `main` branch.
 2. Open the repository on GitHub and select **Actions**.
 3. Select **Build Sign and Verify Docker Image**.
 4. Open the latest run and wait for it to complete successfully.
 
-The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest. The deployment manifest is provided in the shared folder at:
+The workflow builds and pushes the image to GHCR, signs its image digest using Cosign keyless signing with GitHub OIDC, verifies the signature, and updates the deployment manifest.
 
-`deploy/staging/deployment.yaml`
+The deployment manifest is:
 
-Find it inside **POC1 README → deploy → staging**.
+[deploy/staging/deployment.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/deploy/staging/deployment.yaml)
 
 **Important:** Test 2 uses the exact digest written to the deployment manifest by the workflow. Do not substitute the mutable `:signed` tag.
 
-## 6. Create the local kind cluster
+## 7. Create the local kind cluster
 
 Make sure Docker is running:
 
@@ -191,7 +186,7 @@ kubectl get nodes
 
 Expected: the control-plane node is Ready.
 
-## 7. Install Kyverno
+## 8. Install Kyverno
 
 Helm is used to install Kyverno into the Kubernetes cluster. Installing Helm on your laptop does not install Kyverno.
 
@@ -205,13 +200,15 @@ kubectl get pods -n kyverno
 
 Expected: Kyverno Pods are running and its deployments are available.
 
-## 8. Apply the Kyverno signature policy
+## 9. Apply the Kyverno signature policy
 
-Use the Kyverno policy file provided in the shared folder:
+Open the policy file listed in Section 3:
 
-`policies/verify-image.yaml`
+[policies/verify-image.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/policies/verify-image.yaml)
 
-Find it inside **POC1 README → policies**. It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
+It trusts keyless signatures from the specified GitHub Actions workflow identity and uses Enforce mode to reject images without a valid trusted signature.
+
+Run these commands from the repository root:
 
 ```bash
 kubectl apply -f policies/verify-image.yaml
@@ -221,7 +218,7 @@ kubectl describe clusterpolicy verify-demo-app-signature
 
 Expected: the `verify-demo-app-signature` ClusterPolicy is created.
 
-## 9. Test 1 — unsigned image must be blocked
+## 10. Test 1 — unsigned image must be blocked
 
 Confirm the active cluster:
 
@@ -237,7 +234,7 @@ kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 
 **Expected result:** Kyverno rejects Pod creation because the unsigned image does not have a valid signature from the trusted GitHub Actions workflow. Save a screenshot of the rejection.
 
-## 10. Test 2 — signed image must be allowed
+## 11. Test 2 — signed image must be allowed
 
 Wait until the GitHub Actions workflow has completed successfully and updated `deploy/staging/deployment.yaml`.
 
@@ -266,7 +263,7 @@ kubectl describe pod test-good
 
 Admission approval and successful image pulling are separate checks. Confirm that the GHCR package is public or that the cluster has permission to pull it.
 
-## 11. Cleanup
+## 12. Cleanup
 
 After saving the test evidence:
 
@@ -275,7 +272,7 @@ kubectl delete pod test-good
 kind delete cluster --name signing-demo
 ```
 
-## 12. Expected POC result
+## 13. Expected POC result
 
 | Test | Expected result |
 |---|---|
@@ -283,8 +280,11 @@ kind delete cluster --name signing-demo
 | Test 2: signed image | Admitted by Kyverno; Pod becomes Ready. |
 
 **Demo evidence to capture:**
+
 1. GitHub Actions run showing successful build, signing, and verification.
 2. Test 1 terminal output showing the unsigned image was rejected.
 3. Test 2 terminal output showing the signed image was admitted and the Pod became Ready.
 
 **Security result:** Kubernetes admission control allows only container images signed by the trusted GitHub Actions workflow.
+
+**Scope:** This README covers POC 1 — Container Signing and Automated Deployment Gate only.
