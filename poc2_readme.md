@@ -167,6 +167,14 @@ Assume the PR you just opened is PR #123 and it is the highest-numbered open PR 
 | Argo CD Application | `demo-app-pr-123` |
 | Kubernetes namespace | `pr-123` |
 
+**Run this command from the repository root:**
+
+```bash
+bash preview.sh
+```
+
+The script automatically finds the latest open PR with the exact `preview` label. You do not need to enter the PR number.
+
 You do not type `123), create the namespace, or apply Kubernetes files yourself.
 
 **Step 3: What happens after you run the command**
