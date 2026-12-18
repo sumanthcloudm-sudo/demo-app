@@ -18,7 +18,7 @@ All prepared files required for POC 1 are available in the **POC1 folder inside 
 4. Download or copy the files to your laptop.
 5. Follow this README step by step to install the tools and execute POC 1.
 
-**Important:** Use the files already provided in the POC1 shared folder. Do not create the files again or use files from POC 2.
+**Important:** Use the files already provided in the POC1 shared folder.
 
 ## 3. Install prerequisites
 
