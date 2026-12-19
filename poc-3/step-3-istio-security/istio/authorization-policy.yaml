@@ -1,0 +1,15 @@
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: vault-allow-gateway-only
+  namespace: vault-cell
+spec:
+  selector:
+    matchLabels:
+      app: vault-service
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/cell-01/sa/gateway-service

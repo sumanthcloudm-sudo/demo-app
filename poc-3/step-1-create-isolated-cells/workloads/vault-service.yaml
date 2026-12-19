@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-service
+  namespace: vault-cell
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault-service
+  template:
+    metadata:
+      labels:
+        app: vault-service
+    spec:
+      containers:
+        - name: vault
+          image: hashicorp/http-echo:1.0.0
+          args: ["-text=AccIDion Vault Service is running."]
+          ports:
+            - name: http
+              containerPort: 5678
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5678
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5678
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault-service
+  namespace: vault-cell
+spec:
+  selector:
+    app: vault-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5678
