@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rogue-service
+  namespace: cell-01
+  labels:
+    app: rogue-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rogue-service
+  template:
+    metadata:
+      labels:
+        app: rogue-service
+    spec:
+      serviceAccountName: rogue-service
+      containers:
+        - name: rogue-service
+          image: curlimages/curl:8.12.1
+          command:
+            - /bin/sh
+            - -c
+            - sleep 365d
