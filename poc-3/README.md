@@ -54,14 +54,14 @@ In Git Bash, verify Docker is using Linux containers:
 
 The second command must print linux. Do not continue until Docker Desktop is running.
 
-### 1.3 kubectl 1.36.0
+### 1.3 kubectl 1.36.8
 
-Purpose: kubectl is the command-line client used to create and inspect Kubernetes resources. This POC uses a Kubernetes 1.36.0 kind node image; kubectl 1.36.0 matches that cluster version.
+Purpose: kubectl is the command-line client used to create and inspect Kubernetes resources. This POC uses a Kubernetes 1.36.1 kind node image; kubectl 1.36.8 matches that cluster version.
 
 In PowerShell:
 
     New-Item -ItemType Directory -Force "$env:USERPROFILE\tools\kubectl" | Out-Null
-    Invoke-WebRequest -Uri "https://dl.k8s.io/release/v1.36.0/bin/windows/amd64/kubectl.exe" -OutFile "$env:USERPROFILE\tools\kubectl\kubectl.exe"
+    Invoke-WebRequest -Uri "https://dl.k8s.io/release/v1.36.8/bin/windows/amd64/kubectl.exe" -OutFile "$env:USERPROFILE\tools\kubectl\kubectl.exe"
     $tools = "$env:USERPROFILE\tools\kubectl"
     $oldPath = [Environment]::GetEnvironmentVariable("Path", "User")
     if ($oldPath -notlike "*$tools*") {
@@ -70,7 +70,7 @@ In PowerShell:
     $env:Path = "$tools;$env:Path"
     kubectl version --client
 
-This command installs the Windows AMD64 binary. For Windows ARM devices, download the matching ARM64 binary from the Kubernetes v1.36.0 release.
+This command installs the Windows AMD64 binary. For Windows ARM devices, download the matching ARM64 binary from the Kubernetes v1.36.8 release.
 
 ### 1.4 kind 0.32.0
 
@@ -109,14 +109,14 @@ If the repository is already on your laptop, open Git Bash in that repository fo
 
 ## 2. Create the local Kubernetes cluster
 
-Purpose: This creates a single-node Kubernetes 1.36.0 cluster named poc3. The kind configuration disables kind's default CNI so Calico can provide pod networking and enforce NetworkPolicy.
+Purpose: This creates a single-node Kubernetes 1.36.1 cluster named poc3. The kind configuration disables kind's default CNI so Calico can provide pod networking and enforce NetworkPolicy.
 
 The repository file kind-poc3.yaml contains the cluster configuration. Do not use an existing unrelated kind cluster for this POC.
 
 In Git Bash, from the repository root:
 
     mkdir -p "$HOME/.kube"
-    kind create cluster --name poc3 --image kindest/node:v1.36.0 --config kind-poc3.yaml --kubeconfig "$HOME/.kube/accidion-poc3" --wait 5m
+    kind create cluster --name poc3 --image kindest/node:v1.36.1 --config kind-poc3.yaml --kubeconfig "$HOME/.kube/accidion-poc3" --wait 5m
 
 The dedicated kubeconfig is created at ~/.kube/accidion-poc3. Rename its context to the exact name required by the POC scripts:
 
@@ -127,17 +127,17 @@ The dedicated kubeconfig is created at ~/.kube/accidion-poc3. Rename its context
 
 Expected: context kind-accidion-poc3, kind cluster poc3, and node poc3-control-plane. The scripts deliberately refuse to fall back to the default kubeconfig.
 
-## 3. Install Calico 3.32.1
+## 3. Install Calico 3.33.1
 
 Purpose: Calico is the CNI (Container Network Interface). It provides pod networking and enforces the Kubernetes NetworkPolicy rules in Step 2. The kind cluster was created with its default CNI disabled specifically for this installation.
 
 These commands use the dedicated POC kubeconfig. Run them from Git Bash:
 
     export KUBECONFIG="$HOME/.kube/accidion-poc3"
-    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/v1_crd_projectcalico_org.yaml
-    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/tigera-operator.yaml
+    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/v3_projectcalico_org.yaml
+    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/tigera-operator.yaml
     kubectl -n tigera-operator rollout status deployment/tigera-operator --timeout=5m
-    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.32.1/manifests/custom-resources.yaml
+    kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.33.1/manifests/custom-resources.yaml
     kubectl wait --for=condition=Available tigerastatus/calico --timeout=10m
     kubectl get nodes
     kubectl get pods -A -l k8s-app=calico-node
