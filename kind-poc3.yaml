@@ -1,4 +1,9 @@
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
-- role: control-plane
+  - role: control-plane
+networking:
+  # Calico is installed as the cluster CNI; do not install kindnet.
+  disableDefaultCNI: true
+  # Must match the Calico custom-resources.yaml default IP pool.
+  podSubnet: 192.168.0.0/16

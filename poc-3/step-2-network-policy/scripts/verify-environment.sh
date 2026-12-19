@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-CLUSTER='accidion-poc3'
-CONTEXT="kind-$CLUSTER"
-POC3_KUBECONFIG="${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
+KIND_CLUSTER='poc3'
+CONTEXT='kind-accidion-poc3'
+POC3_KUBECONFIG="\${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
 export KUBECONFIG="$POC3_KUBECONFIG"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 for tool in docker kind kubectl; do command -v "$tool" >/dev/null 2>&1 || fail "required command '$tool' is missing"; done
@@ -16,7 +16,7 @@ kind version
 kubectl version --client
 echo "Using dedicated kubeconfig: $KUBECONFIG"
 [[ "$(kubectl config current-context)" == "$CONTEXT" ]] || fail "wrong context; expected $CONTEXT"
-kind get clusters | grep -Fx "$CLUSTER" >/dev/null || fail "kind cluster $CLUSTER does not exist"
+kind get clusters | grep -Fx "$KIND_CLUSTER" >/dev/null || fail "kind cluster $KIND_CLUSTER does not exist"
 kubectl_minor="$(kubectl version --client | awk '/^Client Version:/ { version=$3; sub(/^v/, "", version); split(version, parts, "."); print parts[2]; exit }')"
 [[ "$kubectl_minor" =~ ^[0-9]+$ ]] && (( kubectl_minor >= 35 && kubectl_minor <= 37 )) || fail "kubectl 1.35-1.37 is required for this Kubernetes 1.36 cluster; found minor $kubectl_minor"
 
