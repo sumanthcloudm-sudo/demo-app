@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-service
+  namespace: vault-cell
+  labels:
+    app: vault-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault-service
+  template:
+    metadata:
+      labels:
+        app: vault-service
+    spec:
+      containers:
+        - name: vault-service
+          image: hashicorp/http-echo:1.0.0
+          args:
+            - "-text=AccIDion Vault Service is running."
+          ports:
+            - name: http
+              containerPort: 5678
+              protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vault-service
+  namespace: vault-cell
+spec:
+  selector:
+    app: vault-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: 5678
+      protocol: TCP
+  type: ClusterIP
