@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 KIND_CLUSTER='poc3'
 CONTEXT='kind-accidion-poc3'
-POC3_KUBECONFIG="\${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
+POC3_KUBECONFIG="${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
 export KUBECONFIG="$POC3_KUBECONFIG"
 fail() { echo "FAIL: $*" >&2; exit 1; }
 for tool in docker kind kubectl; do command -v "$tool" >/dev/null 2>&1 || fail "required command '$tool' is missing"; done

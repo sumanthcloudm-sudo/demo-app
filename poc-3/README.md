@@ -238,10 +238,10 @@ To remove the entire local cluster as a separate final action, run:
 
 | Component | Version used | Purpose |
 |---|---:|---|
-| Kubernetes kind node image | 1.36.0 | Local Kubernetes cluster |
-| kubectl | 1.36.0 | Kubernetes command-line client |
+| Kubernetes kind node image | 1.36.1 | Local Kubernetes cluster |
+| kubectl | 1.36.8 | Kubernetes command-line client |
 | kind | 0.32.0 | Creates Kubernetes in Docker |
-| Calico | 3.32.1 | CNI and NetworkPolicy enforcement |
+| Calico | 3.33.1 | CNI and NetworkPolicy enforcement |
 | Istio / istioctl | 1.32.2 | Sidecar proxy, mTLS, and authorization |
 | Docker Desktop | Current stable | Runs the kind node container |
 

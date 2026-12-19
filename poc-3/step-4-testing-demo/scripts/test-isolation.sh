@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 KIND_CLUSTER='poc3'
 CONTEXT='kind-accidion-poc3'
-POC3_KUBECONFIG="\${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
+POC3_KUBECONFIG="${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
 BASE='http://vault-service.vault-cell.svc.cluster.local/'
 fail() { echo "FAIL: $*" >&2; exit 1; }
 for tool in kubectl kind; do command -v "$tool" >/dev/null 2>&1 || fail "missing required command $tool"; done
@@ -19,7 +19,7 @@ for ns in cell-01 vault-cell; do
 done
 
 for item in 'cell-01/gateway-service' 'cell-01/rogue-service' 'vault-cell/vault-service'; do
-  ns="\${item%%/*}"; name="\${item#*/}"
+  ns="${item%%/*}"; name="${item#*/}"
   kubectl -n "$ns" rollout status "deployment/$name" --timeout=180s >/dev/null || fail "$item is not ready"
   ready="$(kubectl -n "$ns" get deploy "$name" -o jsonpath='{.status.readyReplicas}')"
   [[ "$ready" == 1 ]] || fail "$item has no ready replica"
@@ -51,7 +51,7 @@ echo 'PASS: Kubernetes RBAC denied rogue-service access to Secrets in vault-cell
 
 echo 'TEST 2 - Authorized gateway request: gateway-service -> vault-service'
 http_result="$(kubectl -n cell-01 exec deploy/gateway-service -c curl -- curl -sS --max-time 15 -w $'\n%{http_code}' "$BASE" 2>&1)" || fail "gateway request command failed: $http_result"
-http_status="\${http_result##*$'\n'}"
-http_body="\${http_result%$'\n'*}"
+http_status="${http_result##*$'\n'}"
+http_body="${http_result%$'\n'*}"
 [[ "$http_status" == 200 && "$http_body" == *'AccIDion Vault Service is running.'* ]] || fail "expected gateway HTTP 200 and vault response; received HTTP $http_status, body: $http_body"
 echo 'PASS: gateway-service received HTTP 200 and the expected vault response'

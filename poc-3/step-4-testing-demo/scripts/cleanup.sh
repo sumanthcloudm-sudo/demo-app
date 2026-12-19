@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 KIND_CLUSTER='poc3'
 CONTEXT='kind-accidion-poc3'
-POC3_KUBECONFIG="\${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
+POC3_KUBECONFIG="${HOME:?HOME must be set by Git Bash}/.kube/accidion-poc3"
 export KUBECONFIG="$POC3_KUBECONFIG"
 command -v kind >/dev/null 2>&1 || { echo 'Refusing cleanup: kind is required to validate the cluster.' >&2; exit 2; }
 command -v kubectl >/dev/null 2>&1 || { echo 'Refusing cleanup: kubectl is required.' >&2; exit 2; }
@@ -23,7 +23,7 @@ for ns in cell-01 vault-cell; do
   fi
 done
 for ns in cell-01 vault-cell; do
-  if [[ "\${namespace_owners[$ns]:-}" == accidion-poc3 ]]; then
+  if [[ "${namespace_owners[$ns]:-}" == accidion-poc3 ]]; then
     kubectl delete namespace "$ns" --wait=true
   fi
 done
