@@ -69,30 +69,6 @@ You need:
 - On Ubuntu Linux: a supported 64-bit Ubuntu installation.
 - On Mac: macOS and Homebrew.
 
-**Windows WSL2 note:** Docker Engine inside WSL2 needs systemd enabled. Open Ubuntu and check:
-
-```bash
-ps -p 1 -o comm=
-```
-
-If the output is `systemd`, continue to Step 1. If it is not, enable systemd:
-
-1. In Ubuntu, open the WSL configuration file:
-   ```bash
-   sudo nano /etc/wsl.conf
-   ```
-2. Add these lines (if the file already has a `[boot]` section, add `systemd=true` under that section instead of creating a second one):
-   ```ini
-   [boot]
-   systemd=true
-   ```
-3. Save in nano: press **Ctrl+O**, Enter, then **Ctrl+X**.
-4. Open **PowerShell** (not Ubuntu) and run:
-   ```powershell
-   wsl --shutdown
-   ```
-5. Reopen Ubuntu and check again with `ps -p 1 -o comm=`.
-
 ### 1. Git (install this first)
 
 Git downloads the project files from GitHub.
