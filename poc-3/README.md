@@ -253,7 +253,22 @@ Expected: `RBAC: access denied`, then `HTTP 403`. Istio denies the rogue service
 kubectl exec -n cell-01 deploy/gateway-service -- curl -s -w "\\nHTTP %{http_code}\\n" http://vault-service.vault-cell.svc.cluster.local
 ```
 
-**What this command does:** It runs the same HTTP request from the `gateway-service` pod instead of the rogue pod. The gateway uses the authorized ServiceAccount identity, so the AuthorizationPolicy should allow its request to reach the vault service.
+**Command explained one part at a time:**
+
+| Part | What it means |
+|---|---|
+| `kubectl` | Runs the Kubernetes command-line tool. |
+| `exec` | Runs a command inside a running container in a pod. |
+| `-n cell-01` | Selects the `cell-01` namespace. |
+| `deploy/gateway-service` | Tells kubectl to find a pod belonging to the `gateway-service` Deployment. |
+| `--` | Marks the end of kubectl options. Everything after it is the command to run inside the container. |
+| `curl` | Sends an HTTP request to the vault service. |
+| `-s` | Runs curl silently, hiding its progress meter. |
+| `-w` | Tells curl to print additional output after the response. |
+| `"\\nHTTP %{http_code}\\n"` | Prints a newline, the text `HTTP`, the returned HTTP status code, and another newline. `%{http_code}` is replaced by the actual status code. |
+| `http://vault-service.vault-cell.svc.cluster.local` | The vault service's internal Kubernetes DNS address: service name `vault-service`, namespace `vault-cell`, and cluster DNS domain. |
+
+**Overall:** This command sends a request from the authorized gateway-service pod to the vault service and prints the response status. The expected result is `HTTP 200`, showing that the gateway identity is permitted by the Istio AuthorizationPolicy.
 
 Expected: `HTTP 200`. The gateway is authorized to access the vault service.
 
