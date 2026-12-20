@@ -129,7 +129,6 @@ kubectl is the command-line tool that talks to the Kubernetes cluster.
   ```
   The install command places `istioctl` in `/usr/local/bin`, which should be on your PATH.
 
-- **Mac:** Download and extract Istio using the command above, then enter the extracted folder and install `istioctl` using the same `cd` and `sudo install` commands. If your Mac uses a different versioned folder, replace `istio-1.32.2` with its actual name.
 
 - **Verify:** Run:
   ```bash
