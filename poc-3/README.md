@@ -60,11 +60,11 @@ Also needed: about 8 GB of free RAM, 20 GB of free disk space, and an internet c
 
 ## Install Each Tool
 
-One command per tool, in this order. Pick the line for your OS. Each tool is listed with why it matters.
+One command per tool, in this order. Pick the line for your OS. Each tool is listed with its purpose.
 
 ### 1. Docker
 
-Why it matters: Docker runs the containers that make up the cluster.
+Docker runs the containers that make up the cluster.
 
 - **Ubuntu:** `curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER`. This installs Docker and starts it. Log out and back in afterwards.
 - **Mac:** `brew install --cask docker`, then open Docker from Applications once.
@@ -72,27 +72,27 @@ Why it matters: Docker runs the containers that make up the cluster.
 
 ### 2. kind
 
-Why it matters: kind creates the Kubernetes cluster inside Docker.
+kind creates the Kubernetes cluster inside Docker.
 
 - **Ubuntu and Windows (in Ubuntu terminal):** `[ $(uname -m) = x86_64 ] && curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64 && sudo install -o root -g root -m 0755 kind /usr/local/bin/kind`
 - **Mac:** `brew install kind`
 
 ### 3. kubectl
 
-Why it matters: kubectl is the command-line tool that talks to the cluster.
+kubectl is the command-line tool that talks to the cluster.
 
 - **Ubuntu and Windows (in Ubuntu terminal):** `curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl && sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl`
 - **Mac:** `brew install kubectl`
 
 ### 4. istioctl
 
-Why it matters: istioctl installs Istio, the Layer 2 security mesh.
+istioctl installs Istio, the Layer 2 security mesh.
 
 - **Ubuntu, Windows (in Ubuntu terminal) and Mac:** `curl -L https://istio.io/downloadIstio | sh -`, then copy `istio-1.2x.x/bin/istioctl` to `/usr/local/bin/` with sudo, replacing `1.2x.x` with the folder the download created.
 
 ### 5. Git
 
-Why it matters: Git saves and pushes your work to GitHub.
+Git saves and pushes your work to GitHub.
 
 - **Ubuntu and Windows (in Ubuntu terminal):** `sudo apt-get update && sudo apt-get install -y git`
 - **Mac:** `brew install git`
