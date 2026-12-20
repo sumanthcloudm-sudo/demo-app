@@ -276,7 +276,7 @@ Finally, make sure Docker is working:
 docker run hello-world
 ```
 
-If all commands succeed, the required local tools are installed. Cosign is set up and run by GitHub Actions, so you do not need to install it on your laptop. Continue to **Steps 1 to 5: Files and Commands** below.
+If all commands succeed, the required local tools are installed. Cosign is set up and run by GitHub Actions, so you do not need to install it on your laptop. Continue to **Steps 1 to 6: Files and Commands** below.
 
 **Important:** The Linux download commands above are for AMD64 (x86-64). ARM64 computers need ARM64 binaries. On Windows WSL2, all commands in this section belong in the Ubuntu terminal except the single `wsl --shutdown` command, which belongs in PowerShell.
  
@@ -294,7 +294,7 @@ After installing the tools, run these commands. Each command should display the 
 | Helm | `helm version` | Helm version information |
 | Git | `git --version` | Git version information |
 
-If a command says "command not found," the tool may not be installed or may not be on your PATH. Re-run the relevant installation step and open a new terminal. For Docker, also make sure Docker Desktop or the Docker Engine service is running.
+If a command says "command not found," the tool may not be installed or may not be on your PATH. Re-run the relevant installation step and open a new terminal. For Docker, make sure the Docker Engine service is running on Ubuntu/WSL2, or Docker Desktop is running on Mac.
 
 ---
 
@@ -356,12 +356,33 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 **Confirm the signed image is in the registry:**
 
 ```bash
-```bash
 docker pull ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
-```
 ```
 
 **Expected:** the image downloads and prints a `Digest: sha256:...` line.
+
+### Step 3: Create the kind cluster
+
+Create the local Kubernetes cluster using Docker:
+
+```bash
+kind create cluster --name poc1
+```
+
+Check that kubectl is connected to the new cluster and that its node is ready:
+
+```bash
+kubectl config current-context
+kubectl get nodes
+```
+
+**Expected:** the context is `kind-poc1` and the node shows `Ready`. If another context is active, switch to this cluster:
+
+```bash
+kubectl config use-context kind-poc1
+```
+
+**If the cluster already exists:** reuse it instead of creating it again. Check with `kind get clusters`.
 
 ### Step 4: Install Kyverno
 
@@ -387,7 +408,7 @@ kubectl get pods -n kyverno
 
 - `POC1/kyverno/verify-image-signature.yaml`: a ClusterPolicy in `Enforce` mode. It:
   1. Matches any Pod.
-  2. Requires images matching `ghcr.io/sumanthcloudm-sudo/demo-app:poc1-*` to carry a keyless Cosign signature.
+  2. Requires every image tag in `ghcr.io/sumanthcloudm-sudo/demo-app` (including `:unsigned` and `:poc1-signed`) to carry a keyless Cosign signature.
   3. Accepts only signatures made by the `build-and-sign.yml` workflow on `refs/heads/main`, issued by `https://token.actions.githubusercontent.com`.
   4. Blocks the pod if the signature is missing or does not match.
 
