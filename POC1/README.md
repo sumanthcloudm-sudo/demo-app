@@ -36,12 +36,12 @@ Open these files in the GitHub repository:
 
 | Order | File | Purpose |
 |---|---|---|
-| 1 | [DemoApp.java](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC1/src/main/java/com/demo/DemoApp.java) | Java HTTP application that returns a Hello World response. |
-| 2 | [pom.xml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC1/pom.xml) | Maven project configuration and Java 21 compiler settings. |
-| 3 | [Dockerfile](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC1/Dockerfile) | Builds the JAR with Maven and Java 21, then runs it with Java 21 JRE. |
-| 4 | [build-and-sign.yml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC1/.github/workflows/build-and-sign.yml) | POC1 workflow copy stored with the POC1 project. |
-| 5 | [verify-image-signature.yaml](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/POC1/kyverno/verify-image-signature.yaml) | POC1 Kyverno policy; enforces signatures for POC1 image tags. |
-| 6 | [Executable GitHub Actions workflow](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/.github/workflows/poc1-trigger.yml) | Root-level workflow GitHub Actions actually discovers and runs. |
+| 1 | DemoApp.java | Java HTTP application that returns a Hello World response. |
+| 2 | pom.xml | Maven project configuration and Java 21 compiler settings. |
+| 3 | Dockerfile | Builds the JAR with Maven and Java 21, then runs it with Java 21 JRE. |
+| 4 | build-and-sign.yml | POC1 workflow copy stored with the POC1 project. |
+| 5 | verify-image-signature.yaml | POC1 Kyverno policy; enforces signatures for POC1 image tags. |
+| 6 | Executable GitHub Actions workflow | Root-level workflow GitHub Actions actually discovers and runs. |
 
 **Important workflow detail:** GitHub Actions automatically discovers workflows only in the repository-root `.github/workflows/` directory. Therefore, `POC1/.github/workflows/build-and-sign.yml` is the POC1 project copy; the executable workflow is `.github/workflows/poc1-trigger.yml`. The signing identity in the Kyverno policy must match the executable workflow path exactly.
 
