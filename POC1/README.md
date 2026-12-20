@@ -356,7 +356,9 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 **Confirm the signed image is in the registry:**
 
 ```bash
+```bash
 docker pull ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
+```
 ```
 
 **Expected:** the image downloads and prints a `Digest: sha256:...` line.
