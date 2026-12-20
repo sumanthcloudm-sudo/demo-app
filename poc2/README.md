@@ -163,11 +163,7 @@ kubectl get pods -n argocd
 
 ## 4. Files and folders, in the order you use them
 
-All paths below are inside the repository:
-
-https://github.com/sumanthcloudm-sudo/demo-app
-
-Start with `deploy/staging/deployment.yaml`, then use the remaining files in this order:
+All paths below are inside the repository. Start with `deploy/staging/deployment.yaml`, then use the remaining files in this order:
 
 | File | Purpose |
 |---|---|
