@@ -7,7 +7,7 @@ spec:
   webhookConfiguration:
     timeoutSeconds: 30
   rules:
-    - name: require-github-workflow-signature
+    - name: require-poc1-github-workflow-signature
       match:
         any:
           - resources:
@@ -26,6 +26,6 @@ spec:
             - entries:
                 - keyless:
                     issuer: "https://token.actions.githubusercontent.com"
-                    subject: "https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main"
+                    subject: "https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/poc1-trigger.yml@refs/heads/main"
                     rekor:
                       url: "https://rekor.sigstore.dev"
