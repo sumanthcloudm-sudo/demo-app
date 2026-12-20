@@ -34,7 +34,7 @@
                 <configuration>
                     <archive>
                         <manifest>
-                            <mainClass>com.demo.Main</mainClass>
+                            <mainClass>com.demo.DemoApp</mainClass>
                         </manifest>
                     </archive>
                 </configuration>
