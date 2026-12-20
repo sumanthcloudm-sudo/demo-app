@@ -296,37 +296,52 @@ kubectl get application demo-app-staging -n argocd
  
 ### Step 3 — Configure automatic PR preview environments
 
-#### Create a read-only GitHub token
+This step gives the Argo CD ApplicationSet permission to **read pull requests and their labels** from GitHub. It then uses that information to create one preview Application for each open PR labelled `preview`.
+
+#### 1. Create a read-only GitHub token
 
 Create a fine-grained GitHub Personal Access Token scoped only to `sumanthcloudm-sudo/demo-app`, with:
 
 - Repository **Metadata: Read-only**
 - **Pull requests: Read-only**
 
-Do not grant write permissions for this PR-discovery task. GitHub displays the token once, so copy it securely. Follow `poc2/applicationset/github-secret.md` for the full instructions.
+Do not grant write permissions. The ApplicationSet only needs to discover PRs and read their labels; it does not need to change anything in GitHub. GitHub displays the token once, so copy it securely. Follow `poc2/applicationset/github-secret.md` for the full instructions.
 
-#### Create the Kubernetes Secret
+#### 2. Create the Kubernetes Secret
 
-Run these commands in Bash. The token is entered without being echoed and is not saved in a repository file:
+The token must be stored as a Kubernetes Secret in the `argocd` namespace so the ApplicationSet controller can read it. Run these commands in Bash from the root folder of your `demo-app` repository. Enter the token only when prompted; it will not be displayed or saved in a repository file.
+
+First, select the POC 1 cluster and confirm that the `argocd` namespace exists:
 
 ```bash
 kubectl config use-context kind-signing-demo
 kubectl get namespace argocd
+```
 
+Next, securely enter the token:
+
+```bash
 read -s -p "GitHub read-only PAT: " GITHUB_TOKEN
 echo
+```
 
+Create or update the Secret. The Secret name is `github-token`, and the key holding the token is `token`:
+
+```bash
 kubectl create secret generic github-token \
   --namespace argocd \
   --from-literal=token="$GITHUB_TOKEN" \
   --dry-run=client -o yaml | kubectl apply -f -
+```
 
+Clear the token from the shell variable, then verify that the Secret exists. This command displays Secret metadata only, not the token value:
+
+```bash
 unset GITHUB_TOKEN
-
 kubectl get secret github-token -n argocd
 ```
 
-The Secret name and key must match the ApplicationSet exactly:
+The Secret name and key must match the ApplicationSet configuration exactly:
 
 - Secret: `github-token`
 - Key: `token`
@@ -334,15 +349,27 @@ The Secret name and key must match the ApplicationSet exactly:
 
 Never print, commit, or share the token.
 
-#### Apply the ApplicationSet
+#### 3. Apply and check the ApplicationSet
+
+Apply the ApplicationSet YAML file to the cluster. This registers the PR-preview configuration with the Argo CD ApplicationSet controller:
 
 ```bash
 kubectl apply -f argocd/pr-previews.yaml
+```
+
+Check that the ApplicationSet was created:
+
+```bash
 kubectl get applicationset -n argocd
+```
+
+View its details and status, including any configuration or GitHub access errors:
+
+```bash
 kubectl describe applicationset demo-app-pr-previews -n argocd
 ```
 
-The ApplicationSet checks GitHub every 60 seconds for open PRs with the exact `preview` label. It creates an Argo CD Application named `demo-app-pr-<number>` and targets namespace `pr-<number>`. The manifest also configures namespace tracking metadata so cleanup can be reconciled when the generated Application is removed.
+The ApplicationSet checks GitHub every 60 seconds for open PRs with the exact `preview` label. For each matching PR, it creates an Argo CD Application named `demo-app-pr-<number>` and targets namespace `pr-<number>`. When a PR is closed or no longer matches the label filter, the generated Application is removed; the configured resource finalizer and namespace tracking support cleanup of its managed resources and preview namespace.
 
 ### Step 4 — Test and prepare the Day 5 demo
 
