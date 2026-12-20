@@ -39,16 +39,16 @@ Open these files in the GitHub repository:
 | 1 | DemoApp.java | Java HTTP application that returns a Hello World response. |
 | 2 | pom.xml | Maven project configuration and Java 21 compiler settings. |
 | 3 | Dockerfile | Builds the JAR with Maven and Java 21, then runs it with Java 21 JRE. |
-| 4 | build-and-sign.yml | POC1 workflow copy stored with the POC1 project. |
-| 5 | verify-image-signature.yaml | POC1 Kyverno policy; enforces signatures for POC1 image tags. |
-| 6 | Executable GitHub Actions workflow | Root-level workflow GitHub Actions actually discovers and runs. |
+| 4 | `.github/workflows/build-and-sign.yml` | Executable GitHub Actions workflow that builds and signs the POC1 image. |
+| 5 | `kyverno/verify-image-signature.yaml` | POC1 Kyverno policy; enforces signatures for POC1 image tags. |
 
-**Important workflow detail:** GitHub Actions automatically discovers workflows only in the repository-root `.github/workflows/` directory. Therefore, `POC1/.github/workflows/build-and-sign.yml` is the POC1 project copy; the executable workflow is `.github/workflows/poc1-trigger.yml`. The signing identity in the Kyverno policy must match the executable workflow path exactly.
+
+**Important workflow detail:** GitHub Actions automatically discovers workflows only in the repository-root `.github/workflows/` directory. Therefore, `.github/workflows/build-and-sign.yml` is the single executable POC1 workflow. It builds from `POC1/Dockerfile` using `POC1` as the build context. The signing identity in the Kyverno policy must match the executable workflow path exactly.
 
 The trusted POC1 workflow identity is:
 
 ```text
-https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/poc1-trigger.yml@refs/heads/main
+https://github.com/sumanthcloudm-sudo/demo-app/.github/workflows/build-and-sign.yml@refs/heads/main
 ```
 
 The OIDC issuer is:
@@ -173,7 +173,7 @@ pwd
 ls -la
 ```
 
-The POC1 directory contains `src/`, `pom.xml`, `Dockerfile`, `kyverno/`, and the POC1 workflow copy under `.github/workflows/`.
+The POC1 directory contains `src/`, `pom.xml`, `Dockerfile`, and `kyverno/`. The executable workflow is in the repository-root `.github/workflows/build-and-sign.yml`.
 
 Run the following Docker build commands from the repository root (`demo-app`), unless the command explicitly says otherwise.
 
@@ -316,7 +316,7 @@ The policy name in this POC1 file is:
 poc1-verify-demo-app-signature
 ```
 
-It applies to POC1 image tags beginning with `poc1-`, uses `failureAction: Enforce`, and trusts the keyless signature from the root-level executable POC1 workflow identity.
+It applies to POC1 image tags beginning with `poc1-`, uses `failureAction: Enforce`, and trusts the keyless signature from the `.github/workflows/build-and-sign.yml` workflow identity.
 
 Apply it from the repository root:
 
