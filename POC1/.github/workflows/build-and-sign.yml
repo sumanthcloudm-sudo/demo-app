@@ -72,4 +72,5 @@ jobs:
       - name: Report immutable image reference
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
-        run: echo "Signed POC1 image: ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST}"
+        run: |
+          echo "Signed POC1 image: ghcr.io/sumanthcloudm-sudo/demo-app@${DIGEST}"
