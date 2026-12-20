@@ -86,9 +86,27 @@ kubectl is the command-line tool that talks to the cluster.
 
 ### 4. istioctl
 
-istioctl installs Istio, the Layer 2 security mesh.
+`istioctl` is the Istio command-line tool used to install, configure, and troubleshoot the Istio service mesh. In this POC, Istio provides the Layer 2 service-to-service security controls.
 
-- **Ubuntu, Windows (in Ubuntu terminal) and Mac:** `curl -L https://istio.io/downloadIstio | sh -`, then copy `istio-1.2x.x/bin/istioctl` to `/usr/local/bin/` with sudo, replacing `1.2x.x` with the folder the download created.
+- **Ubuntu, Windows (using the Ubuntu/WSL2 terminal), and Mac:** Download and extract Istio:
+
+  ```bash
+  curl -L https://istio.io/downloadIstio | sh -
+  ```
+
+  Enter the downloaded folder (replace `1.32.2` with the versioned folder created by the download), then install the CLI in a directory on your PATH:
+
+  ```bash
+  cd istio-1.32.2
+  sudo install -m 0755 bin/istioctl /usr/local/bin/istioctl
+  cd ..
+  ```
+
+  Verify the CLI is available:
+
+  ```bash
+  istioctl version --remote=false
+  ```
 
 ### 5. Git
 
