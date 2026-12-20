@@ -216,7 +216,16 @@ kubectl apply -f poc-3/step-2-network-policy/network-policies
 kubectl get networkpolicy -n vault-cell
 ```
 
-Expected: `networkpolicy.networking.k8s.io/default-deny-ingress` and `allow-cell-01-to-vault` in the list.
+**What each command does:**
+
+| Command | Purpose |
+|---|---|
+| `kubectl apply -f poc-3/step-2-network-policy/network-policies` | Reads and applies the NetworkPolicy YAML files in this directory. This creates the default-deny rule and the rule that allows traffic from `cell-01` to the vault. |
+| `kubectl get networkpolicy -n vault-cell` | Lists the NetworkPolicy resources in the `vault-cell` namespace so you can verify that the policies were created. |
+
+**Command parts:** `kubectl` runs the Kubernetes command-line tool; `apply` creates or updates resources from YAML; `-f` specifies the file or directory to read; `get networkpolicy` lists NetworkPolicy resources; and `-n vault-cell` limits the listing to the `vault-cell` namespace.
+
+Expected: `networkpolicy.networking.k8s.io/default-deny-ingress` and `allow-cell-01-to-vault` in the list. The default-deny policy blocks ingress by default, while the allow policy creates the specific exception for traffic from `cell-01`.
 
 ### Step 3: Layer 2, Istio mTLS and AuthorizationPolicy
 
