@@ -523,16 +523,3 @@ This section records the tests previously run. Treat these as historical observa
 8. The Application showed Synced and Healthy.
 
 **Recorded result:** the script selected the newest labeled PR, waited for its preview resources, and opened the dashboard.
-
-## Final result / Definition of Done
-
-- [ ] Argo CD is installed and running in namespace `argocd` in the existing `kind-signing-demo` cluster.
-- [ ] The staging Application watches `main/deploy/staging` and deploys to namespace `staging`.
-- [ ] Merging a Git change from 1 to 2 replicas results in 2 ready staging replicas within 3 minutes, without a CI `kubectl apply` deployment.
-- [ ] The GitHub read-only PAT is stored as Secret `github-token`, key `token`, in namespace `argocd`.
-- [ ] The ApplicationSet discovers open PRs labeled `preview` and checks GitHub every 60 seconds.
-- [ ] A labeled PR creates `pr-<number>` and a Ready preview workload.
-- [ ] Closing the PR removes its generated Application, managed workload, and preview namespace.
-- [ ] Kyverno continues enforcing the POC 1 signed-image policy.
-- [ ] The Day 5 demo shows staging auto-sync, PR preview creation, and PR cleanup.
-
