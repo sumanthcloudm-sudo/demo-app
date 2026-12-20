@@ -53,7 +53,7 @@ Everything runs on your laptop. No cloud account is needed.
 - **Windows:** Windows 10 or 11 with WSL 2 and Ubuntu. Run Linux commands in the Ubuntu/WSL2 terminal, not PowerShell.
 - A GitHub account with access to GitHub Actions and GHCR.
 - About 8 GB of free RAM, 20 GB of free disk space, and an internet connection.
-- On Windows with WSL2, Docker Desktop with WSL2 integration is the recommended Docker setup. If Docker Desktop is already providing Docker to your Ubuntu terminal, do not install a second Docker Engine inside WSL2.
+- On Windows: use Ubuntu on WSL2. This guide installs Docker Engine directly inside Ubuntu, so Docker Desktop is not required. Do not install a second Docker Engine if another Docker installation is already available in your Ubuntu terminal.
 
 ---
 
@@ -91,76 +91,117 @@ Git downloads the project files from GitHub.
 
 Docker builds and runs containers. kind uses Docker to create the local Kubernetes cluster.
 
-- **Ubuntu Linux / Windows WSL2 (run every command in the Ubuntu terminal):**
+#### Ubuntu Linux / Windows WSL2
 
-  Install the packages needed to add Docker's official package repository:
+**Run these commands one at a time in the Ubuntu terminal.** Wait for each command to finish before running the next one.
 
-  ```bash
-  sudo apt-get update
-  sudo apt-get install -y ca-certificates curl
-  ```
+1. Update Ubuntu's package list:
 
-  Add Docker's official signing key:
+   ```bash
+   sudo apt-get update
+   ```
 
-  ```bash
-  sudo install -m 0755 -d /etc/apt/keyrings
-  sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-  sudo chmod a+r /etc/apt/keyrings/docker.asc
-  ```
+2. Install the packages needed to download Docker securely:
 
-  Add the official Docker repository to Ubuntu's package manager:
+   ```bash
+   sudo apt-get install -y ca-certificates curl
+   ```
 
-  ```bash
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-  ```
+3. Create the folder for Docker's signing key:
 
-  Install Docker Engine and its command-line tools:
+   ```bash
+   sudo install -m 0755 -d /etc/apt/keyrings
+   ```
 
-  ```bash
-  sudo apt-get update
-  sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-  ```
+4. Download Docker's official signing key:
 
-  Start Docker now and automatically when Ubuntu starts:
+   ```bash
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   ```
 
-  ```bash
-  sudo systemctl enable --now docker
-  ```
+5. Allow Ubuntu to read the signing key:
 
-  Allow your Linux user to run Docker commands without typing `sudo`:
+   ```bash
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   ```
 
-  ```bash
-  sudo usermod -aG docker "$USER"
-  newgrp docker
-  ```
+6. Add Docker's official repository:
 
-  Verify the installation and test that Docker can run a container:
+   ```bash
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   ```
 
-  ```bash
-  docker --version
-  docker run hello-world
-  ```
+7. Update the package list again so Ubuntu can find Docker:
 
-  **Success check:** `hello-world` prints a message saying that your installation appears to be working.
+   ```bash
+   sudo apt-get update
+   ```
 
-  **If you get a permission error:** close the Ubuntu terminal, reopen it, and run `docker run hello-world` again. On WSL2, confirm systemd is enabled as described above.
+8. Install Docker Engine and its command-line tools:
 
-- **Mac:**
+   ```bash
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   ```
 
-  Install Docker Desktop with Homebrew:
+9. Start Docker and enable it to start automatically when Ubuntu starts:
 
-  ```bash
-  brew install --cask docker
-  ```
+   ```bash
+   sudo systemctl enable --now docker
+   ```
 
-  Open **Docker** from Applications and wait until it has started. Then run:
+   **WSL2 note:** This command requires systemd. If it fails because systemd or `systemctl` is unavailable, systemd must be enabled in your WSL2 Ubuntu distribution before continuing.
 
-  ```bash
-  docker --version
-  docker run hello-world
-  ```
+10. Allow your Ubuntu user to run Docker commands without `sudo`:
 
-  **Success check:** the hello-world container prints its success message.
+    ```bash
+    sudo usermod -aG docker "$USER"
+    ```
+
+11. Apply the new group membership in the current terminal:
+
+    ```bash
+    newgrp docker
+    ```
+
+12. Check the installed Docker version:
+
+    ```bash
+    docker --version
+    ```
+
+13. Test Docker by running a sample container:
+
+    ```bash
+    docker run hello-world
+    ```
+
+**Success check:** The final command prints a message saying that your Docker installation is working.
+
+**If you get a permission error:** close Ubuntu, reopen it, and run `docker run hello-world` again.
+
+#### Mac
+
+1. Install Docker Desktop with Homebrew:
+
+   ```bash
+   brew install --cask docker
+   ```
+
+2. Open **Docker** from Applications and wait until it has started.
+
+3. Check the Docker version:
+
+   ```bash
+   docker --version
+   ```
+
+4. Test Docker:
+
+   ```bash
+   docker run hello-world
+   ```
+
+**Success check:** The hello-world container prints its success message.
 
 ### 3. kind
 
