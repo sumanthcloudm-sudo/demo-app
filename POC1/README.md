@@ -48,105 +48,289 @@ Everything runs on your laptop. No cloud account is needed.
 
 ## Prerequisites
 
-- **Ubuntu:** any recent version, with admin rights.
-- **Mac:** a recent macOS, with admin rights.
-- **Windows:** Windows 10 or 11 with admin rights and WSL 2 with Ubuntu. Run every command in the Ubuntu terminal, not PowerShell.
+- **Ubuntu:** a recent 64-bit (AMD64) Ubuntu version, with sudo/admin rights.
+- **Mac:** a recent macOS version, with admin rights and Homebrew installed.
+- **Windows:** Windows 10 or 11 with WSL 2 and Ubuntu. Run Linux commands in the Ubuntu/WSL2 terminal, not PowerShell.
 - A GitHub account with access to GitHub Actions and GHCR.
 - About 8 GB of free RAM, 20 GB of free disk space, and an internet connection.
+- On Windows with WSL2, Docker Desktop with WSL2 integration is the recommended Docker setup. If Docker Desktop is already providing Docker to your Ubuntu terminal, do not install a second Docker Engine inside WSL2.
 
 ---
 
 ## Install Each Tool
 
-Install the tools in this order. Run each command separately and wait for it to finish before running the next one.
+Install the tools in the following order. Run each command separately and wait for it to finish before moving to the next command.
+
+**Important:** The Ubuntu and Windows instructions below are for an Ubuntu terminal or Ubuntu on WSL2. They are not PowerShell commands. The Linux download links in this guide are for AMD64 (x86-64) computers. ARM64 computers need ARM64 binaries.
 
 ### 1. Docker
 
-- **Ubuntu and Windows (WSL2 terminal):**
+Docker is required by kind to create and run the local Kubernetes cluster.
+
+- **Ubuntu (native Linux):**
+
+  Download the Docker installation script:
+
   ```bash
-  curl -fsSL https://get.docker.com | sudo sh
+  curl -fsSL https://get.docker.com -o get-docker.sh
+  ```
+
+  Run the installer:
+
+  ```bash
+  sudo sh get-docker.sh
+  ```
+
+  Add your Linux user to the Docker group:
+
+  ```bash
   sudo usermod -aG docker $USER
   ```
-  Log out and back in (or restart your WSL2 session) before continuing.
+
+  Log out and log back in for the group change to take effect. Then verify:
+
+  ```bash
+  docker --version
+  ```
+
+  Test that Docker can start a container:
+
+  ```bash
+  docker run hello-world
+  ```
+
+  If Docker does not start automatically on your Ubuntu installation, start the service:
+
+  ```bash
+  sudo systemctl enable --now docker
+  ```
+
+- **Windows (WSL2):**
+
+  Install and start Docker Desktop for Windows. In Docker Desktop, open **Settings → Resources → WSL Integration** and enable integration for your Ubuntu distribution. Restart the Ubuntu terminal, then verify:
+
+  ```bash
+  docker --version
+  ```
+
+  Test the connection:
+
+  ```bash
+  docker run hello-world
+  ```
+
+  Do not run the native Ubuntu Docker Engine installation commands above if Docker Desktop is already providing Docker inside WSL2.
+
 - **Mac:**
+
+  Install Docker Desktop:
+
   ```bash
   brew install --cask docker
   ```
-  Open Docker from Applications and wait until it has started.
+
+  Open Docker from Applications and wait until it has started. Then verify:
+
+  ```bash
+  docker --version
+  ```
+
+  Test the connection:
+
+  ```bash
+  docker run hello-world
+  ```
 
 ### 2. kind
 
-- **Ubuntu and Windows:**
+kind creates a local Kubernetes cluster using Docker.
+
+- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+
+  Download kind:
+
   ```bash
   curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
+  ```
+
+  Install kind:
+
+  ```bash
   sudo install -o root -g root -m 0755 kind /usr/local/bin/kind
   ```
+
+  Verify:
+
+  ```bash
+  kind version
+  ```
+
 - **Mac:**
+
   ```bash
   brew install kind
   ```
 
+  Verify:
+
+  ```bash
+  kind version
+  ```
+
 ### 3. kubectl
 
-- **Ubuntu and Windows:**
+kubectl is the command-line tool used to manage the Kubernetes cluster.
+
+- **Ubuntu / Windows (WSL2 Ubuntu terminal, AMD64):**
+
+  Download kubectl:
+
   ```bash
   curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
+  ```
+
+  Install kubectl:
+
+  ```bash
   sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
   ```
+
+  Verify:
+
+  ```bash
+  kubectl version --client
+  ```
+
 - **Mac:**
+
   ```bash
   brew install kubectl
   ```
 
+  Verify:
+
+  ```bash
+  kubectl version --client
+  ```
+
 ### 4. Helm
 
-- **Ubuntu and Windows:**
+Helm is a Kubernetes package manager. We use it in a later step to install Kyverno. Installing Helm does not install Kyverno.
+
+- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+
+  Download and run the official Helm installer:
+
   ```bash
-  curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
   ```
+
+  Verify:
+
+  ```bash
+  helm version
+  ```
+
 - **Mac:**
+
   ```bash
   brew install helm
   ```
 
+  Verify:
+
+  ```bash
+  helm version
+  ```
+
 ### 5. Cosign
 
-- **Ubuntu and Windows:**
+Cosign is used by GitHub Actions to sign the container image and verify its signature.
+
+- **Ubuntu / Windows (WSL2 Ubuntu terminal, AMD64):**
+
+  Download Cosign:
+
   ```bash
-  curl -O -L https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64
+  curl -LO https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64
+  ```
+
+  Install Cosign:
+
+  ```bash
   sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
   ```
+
+  Verify:
+
+  ```bash
+  cosign version
+  ```
+
 - **Mac:**
+
   ```bash
   brew install cosign
   ```
 
+  Verify:
+
+  ```bash
+  cosign version
+  ```
+
 ### 6. Git
 
-- **Ubuntu and Windows:**
+Git is used to download and manage the project repository.
+
+- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+
+  Update the package list:
+
   ```bash
   sudo apt-get update
+  ```
+
+  Install Git:
+
+  ```bash
   sudo apt-get install -y git
   ```
+
+  Verify:
+
+  ```bash
+  git --version
+  ```
+
 - **Mac:**
+
   ```bash
   brew install git
+  ```
+
+  Verify:
+
+  ```bash
+  git --version
   ```
 
 ---
 
 ## Check Each Version
 
+After installing the tools, run these commands. Each command should display the installed tool's version.
+
 | Tool | Command | Expected output |
 |------|---------|-----------------|
-| Docker | `docker --version` | Docker version 27.x.x or newer |
-| kind | `kind version` | kind v0.27.0 |
-| kubectl | `kubectl version --client` | Client Version: v1.34.0 |
-| Helm | `helm version` | v3.x.x |
-| Cosign | `cosign version` | 2.x or newer |
-| Git | `git --version` | git version 2.4x.x |
+| Docker | `docker --version` | Docker version information |
+| kind | `kind version` | kind version information |
+| kubectl | `kubectl version --client` | Kubernetes client version |
+| Helm | `helm version` | Helm version information |
+| Cosign | `cosign version` | Cosign version information |
+| Git | `git --version` | Git version information |
 
-If a command says "command not found," that tool is not on your PATH. Re-run its install command.
+If a command says "command not found," the tool may not be installed or may not be on your PATH. Re-run the relevant installation step and open a new terminal. For Docker, also make sure Docker Desktop or the Docker Engine service is running.
 
 ---
 
