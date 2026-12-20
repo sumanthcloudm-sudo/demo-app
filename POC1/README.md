@@ -17,8 +17,7 @@ POC1/
 └── README.md
 ```
 
-The GitHub Actions workflow is stored at the repository-required location:
-`.github/workflows/poc1-build-and-sign.yml`. GitHub only automatically runs workflows from this root `.github/workflows/` directory.
+The main POC1 workflow copy is kept at `POC1/.github/workflows/build-and-sign.yml`. GitHub only automatically runs workflows from the repository-root `.github/workflows/` directory, so `.github/workflows/poc1-trigger.yml` is the executable workflow. It contains the POC1 build and signing steps; the nested file is kept inside POC1 as the requested project copy.
 
 ## Prerequisites
 
@@ -64,7 +63,7 @@ Do not save the token in this repository. The GHCR package must be pullable by t
 
 ## 3. Build and sign the official image with GitHub Actions
 
-The workflow is `.github/workflows/poc1-build-and-sign.yml`.
+The workflow is `.github/workflows/poc1-trigger.yml`.
 
 Push the POC1 changes to `main`, or open GitHub → Actions → **POC1 - Build and Sign Container** → **Run workflow**. Wait for the workflow to complete successfully.
 
@@ -95,7 +94,7 @@ kubectl apply -f POC1/kyverno/verify-image-signature.yaml
 kubectl get clusterpolicy poc1-verify-demo-app-signature
 ```
 
-The policy is in Enforce mode. It applies only to POC1 image tags beginning with `poc1-` and trusts signatures from the specified POC1 GitHub Actions workflow identity.
+The policy is in Enforce mode. It applies only to POC1 image tags beginning with `poc1-` and trusts signatures from `.github/workflows/poc1-trigger.yml` on the `main` branch.
 
 ## 7. Test 1 — unsigned image must be blocked
 
@@ -123,7 +122,7 @@ If admission succeeds but the Pod cannot start, check registry visibility and ru
 ## 9. Demo evidence
 
 Capture:
-1. The successful **POC1 - Build and Sign Java Image** workflow run.
+1. The successful **POC1 - Build and Sign Container** workflow run.
 2. Test 1 showing the unsigned image rejected.
 3. Test 2 showing the signed image admitted and the Pod Ready.
 
