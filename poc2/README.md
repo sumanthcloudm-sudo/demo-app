@@ -189,32 +189,64 @@ Start with `deploy/staging/deployment.yaml`, then use the remaining files in thi
 
 ### Step 2 — Install Argo CD and set up auto-sync for staging
 
-Select the existing cluster:
+**Step 1: Select the existing POC 1 cluster**
+
+Run these commands from the root folder of your `demo-app` repository:
 
 ```bash
 kubectl config use-context kind-signing-demo
 kubectl get nodes
 ```
 
-Create the Argo CD namespace, install Argo CD, and wait for its deployments:
+Confirm that the existing cluster is selected and its node is Ready.
+
+**Step 2: Create the Argo CD namespace**
+
+Argo CD must be installed into a Kubernetes namespace. Create the `argocd` namespace first:
 
 ```bash
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+```
+
+**Step 3: Install Argo CD in the cluster**
+
+```bash
 kubectl apply --server-side -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+```
+
+**Step 4: Wait for Argo CD to become ready**
+
+```bash
 kubectl wait --for=condition=Available deployment --all -n argocd --timeout=300s
+```
+
+**Step 5: Verify that Argo CD is running**
+
+```bash
 kubectl get pods -n argocd
 ```
 
-Apply the staging Application once as the cluster operator:
+The Argo CD pods should show Running or Completed. Wait for the pods to become ready before continuing.
+
+**Step 6: Register the staging Application with Argo CD**
+
+Now that Argo CD is installed and running, apply the staging Application manifest:
 
 ```bash
 kubectl apply -f argocd/staging-application.yaml
-kubectl get applications -n argocd
-kubectl get deployment,service -n staging
-kubectl get pods -n staging
 ```
 
-The Application should be named `demo-app-staging` and should show **Synced** and **Healthy** after the initial reconciliation. It watches:
+This command registers the Application with Argo CD. It does not directly deploy the app. Argo CD reads the Kubernetes manifests from Git and synchronizes them to the cluster.
+
+**Step 7: Verify the staging Application**
+
+```bash
+kubectl get applications -n argocd
+```
+
+The Application should be named `demo-app-staging`. Wait until its status shows **Synced** and **Healthy**.
+
+It watches:
 
 - Repository: `https://github.com/sumanthcloudm-sudo/demo-app.git`
 - Branch: `main`
@@ -222,7 +254,27 @@ The Application should be named `demo-app-staging` and should show **Synced** an
 - Destination namespace: `staging`
 - Automated sync with `prune: true` and `selfHeal: true`
 
-**Test staging auto-sync:** starting from `replicas: 1`, change the value to `replicas: 2` in GitHub (or a local branch), open a PR, and merge it into `main`. Do not run `kubectl apply` or `kubectl scale` on the app Deployment. Within 3 minutes, check:
+The Application manifest includes `CreateNamespace=true`, so Argo CD creates the `staging` namespace if it does not already exist.
+
+**Step 8: Check the staging application resources**
+
+```bash
+kubectl get deployment,service -n staging
+kubectl get pods -n staging
+```
+
+The staging Deployment and Service should be present, and the application pods should become Ready.
+
+**Step 9: Test staging auto-sync**
+
+1. Make sure `deploy/staging/deployment.yaml` initially has `replicas: 1`.
+2. Change the replica count from `1` to `2` in a Git branch.
+3. Open a Pull Request and merge it into `main`.
+4. Wait for Argo CD to detect the Git change and synchronize the cluster.
+
+**Important:** Do not run `kubectl apply` or `kubectl scale` on the application Deployment for this test. Argo CD must deploy the change by pulling the updated configuration from Git.
+
+Check the result:
 
 ```bash
 kubectl get deployment demo-app -n staging
@@ -230,8 +282,8 @@ kubectl get pods -n staging -l app=demo-app
 kubectl get application demo-app-staging -n argocd
 ```
 
-**Expected result:** the Deployment has 2 desired and 2 ready replicas, and the Argo CD Application is Synced and Healthy. Argo CD performs the deployment after detecting the Git change.
-
+**Expected result:** The Deployment should show 2 desired replicas and 2 ready replicas. The Argo CD Application should show **Synced** and **Healthy**. This confirms that merging a Git change automatically updates staging through Argo CD.
+ 
 ### Step 3 — Configure automatic PR preview environments
 
 #### Create a read-only GitHub token
