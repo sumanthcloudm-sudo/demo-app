@@ -1,25 +1,110 @@
 # POC 2 — GitOps with Argo CD and PR Preview Environments
 
-## Goal
+**Owner:** Sumanth Makkena  
+**Timeline:** 5 working days; demo on Day 5  
+**Repository:** https://github.com/sumanthcloudm-sudo/demo-app
 
-Use the existing local **kind** cluster from POC 1 to demonstrate GitOps:
+## 1. What is this POC?
 
-- Argo CD watches `deploy/staging/` on branch `main` and deploys the staging app to namespace `staging`.
-- A merge that changes the desired replica count from 1 to 2 is deployed by Argo CD within 3 minutes.
-- An ApplicationSet discovers open pull requests carrying the exact `preview` label and creates an isolated `pr-<number>` preview namespace.
+In AccIDion, developers and GitHub Actions do not push application changes straight to the cluster with `kubectl apply`. Instead, the cluster pulls the desired configuration from Git. This is called **GitOps**.
 
-This POC reuses the POC 1 signed, digest-pinned GHCR image and Kyverno policy. It does not require a second cluster, cloud account, database, or paid service.
+POC 2 builds on the local `kind` cluster from POC 1 and demonstrates two workflows:
 
-## How the pieces work
+1. **Staging GitOps:** YAML changes merged to `main` in `deploy/staging/` are detected by Argo CD and synchronized to the `staging` namespace.
+2. **PR preview environments:** An open Pull Request (PR) with the `preview` label gets its own `pr-<number>` namespace and sample app. When the PR is closed or no longer matches the label filter, the generated Argo CD Application and its managed resources are removed.
 
-- **GitHub** stores the desired Kubernetes YAML.
-- **Argo CD** compares Git with the cluster and syncs the staging application.
-- **ApplicationSet** polls GitHub for matching pull requests and creates one Argo CD Application per matching PR.
-- **Kyverno** continues to enforce the POC 1 image-signature policy when preview pods are admitted.
+Everything runs on your laptop. No AWS, EKS, paid cloud, real databases, custom DNS, or TLS setup is required. The app uses the signed, digest-pinned `demo-app` image from POC 1.
 
-GitHub Actions may build/test images, but must **not** deploy staging or preview workloads using `kubectl apply`. Argo CD is the deployment controller. The one-time `kubectl apply` commands below install/configure Argo CD resources; they are not CI deployment steps.
+## 2. Terminology
 
-## Repository paths
+- **GitOps:** Git is the source of truth. The cluster pulls and matches what Git says.
+- **Pull model:** The cluster fetches changes itself. The opposite is push, where a pipeline runs `kubectl apply`.
+- **kind:** Kubernetes in Docker; a local cluster for testing.
+- **kubectl:** Command-line tool for communicating with Kubernetes.
+- **Namespace:** A separate area inside a cluster. This POC uses `argocd`, `staging`, and `pr-<number>`.
+- **Deployment:** Kubernetes configuration that specifies the container image and replica count.
+- **Service:** Gives pods a stable network address.
+- **Argo CD:** GitOps tool that watches Git and synchronizes the cluster.
+- **Application (Argo CD):** Maps one watched Git path to a destination cluster namespace.
+- **ApplicationSet:** A template that creates multiple Argo CD Applications automatically.
+- **Pull Request generator:** ApplicationSet generator that creates an Application for each matching open PR.
+- **Automated sync:** Argo CD applies Git changes automatically.
+- **`prune: true`:** Argo CD deletes managed resources that are removed from the desired Git state.
+- **`selfHeal: true`:** Argo CD corrects manual changes made directly to managed cluster resources.
+- **`requeueAfterSeconds`:** How often the PR generator checks GitHub. This POC uses 60 seconds.
+- **Personal Access Token (PAT):** GitHub token with read-only access so the generator can read PRs and labels.
+- **Secret:** Kubernetes object used to store the token in the cluster.
+- **Finalizer:** Allows Argo CD to delete resources managed by an Application when that Application is deleted.
+- **`CreateNamespace=true`:** Argo CD creates the destination namespace if it does not exist.
+
+## 3. Software to install and check
+
+Install/check these tools one by one:
+
+| Tool | Purpose | Check command |
+|---|---|---|
+| Git | Clone and manage the repository | `git --version` |
+| Docker Desktop with WSL integration (Windows), or Docker Engine | Runs the local kind cluster | `docker --version` |
+| kind | Creates/runs local Kubernetes | `kind version` |
+| kubectl | Communicates with Kubernetes | `kubectl version --client` |
+| GitHub CLI | Used by `preview.sh` to find preview PRs | `gh --version` |
+
+Log in to GitHub CLI before using the script:
+
+```bash
+gh auth login
+gh auth status
+```
+
+Argo CD is installed inside the Kubernetes cluster, not as a laptop application. Check it later with:
+
+```bash
+kubectl get pods -n argocd
+```
+
+Confirm the POC 1 cluster is running and select its context:
+
+```bash
+kubectl config use-context kind-signing-demo
+kubectl get nodes
+kubectl get namespace argocd
+```
+
+The current context must be `kind-signing-demo`. POC 2 reuses this cluster; do not create a second kind cluster.
+
+## 4. Files and folders, in the order you use them
+
+All paths below are inside the repository:
+
+https://github.com/sumanthcloudm-sudo/demo-app
+
+Start with `deploy/staging/deployment.yaml`, then use the remaining files in this order:
+
+| File | Purpose |
+|---|---|
+| `deploy/staging/deployment.yaml` | Deployment for the POC 1 signed `demo-app` image; desired replica count is controlled here. |
+| `deploy/staging/service.yaml` | Service that exposes the app inside the cluster. |
+| `argocd/staging-application.yaml` | Argo CD Application that watches `deploy/staging/` on `main`, and syncs it to namespace `staging` with automated sync, prune, and self-heal. |
+| `poc2/applicationset/github-secret.md` | Instructions for creating the read-only GitHub token and Kubernetes Secret. Never put the real token in a repository file. |
+| `argocd/pr-previews.yaml` | ApplicationSet with the GitHub `pullRequest` generator, `preview` label filter, 60-second polling, `pr-{{.number}}` destination, and namespace creation/tracking configuration. |
+| `preview.sh` | Optional demo helper. Finds open preview PRs, updates the replica count in the tracked staging manifest, pushes that change to `main`, waits for the selected preview workload, and opens the Argo CD dashboard. |
+| `poc2/README.md` and `poc2/demo/` | POC documentation, test instructions, and troubleshooting notes. |
+
+**Important:** `preview.sh` is not a passive status command. It changes `deploy/staging/deployment.yaml`, commits tracked changes, and pushes to `main`. Review the script before running it, and commit or stash unrelated tracked changes first. The cluster deployment is still performed by Argo CD pulling the Git change; the script itself does not run `kubectl apply` on the application Deployment.
+
+## 5. Step-by-step instructions
+
+### Step 1 — Organize the Git folder structure
+
+From your local repository folder, check out `main` and confirm the working tree is clean:
+
+```bash
+git switch main
+git pull --rebase origin main
+git status
+```
+
+The repository should contain:
 
 ```text
 demo-app/
@@ -28,42 +113,34 @@ demo-app/
 │       ├── deployment.yaml
 │       └── service.yaml
 ├── argocd/
-│   └── staging-application.yaml
-└── poc2/
-    ├── README.md
-    ├── applicationset/
-    │   ├── preview-appset.yaml
-    │   └── github-secret.md
-    └── demo/
-        ├── test-staging.md
-        ├── test-preview.md
-        ├── test-cleanup.md
-        └── troubleshooting.md
+│   ├── staging-application.yaml
+│   └── pr-previews.yaml
+├── poc2/
+│   └── applicationset/
+│       └── github-secret.md
+└── preview.sh
 ```
 
-The staging Application reads the repository-root path `deploy/staging/`. Keep that path unchanged.
-
-## Prerequisites
-
-Run the commands below in **Ubuntu / Ubuntu on WSL2 (Bash)**, with Docker Engine, `kubectl`, `kind`, and Git installed. POC 1's kind cluster and Kyverno policy must already be working.
-
-Check the tools and cluster:
+Review `deploy/staging/deployment.yaml`. It must use the POC 1 signed image by immutable digest (not an arbitrary unsigned image tag). For the staging acceptance test, set `replicas: 1`, commit, and push the manifest to `main`:
 
 ```bash
-docker version
-kubectl version --client
-kind version
-kubectl config use-context kind-signing-demo
-kubectl config current-context
-kubectl get nodes
-kubectl get clusterpolicy
+git add deploy/staging/deployment.yaml deploy/staging/service.yaml
+git commit -m "Add staging manifests for POC 2"
+git push origin main
 ```
 
-The current context must be `kind-signing-demo`. Do not create another kind cluster for POC 2.
+If the manifests already exist, do not create duplicates; review and use the existing files.
 
-## Step 1 — Install Argo CD
+### Step 2 — Install Argo CD and set up auto-sync for staging
 
-Create the namespace and install the stable Argo CD manifests into the existing cluster:
+Select the existing cluster:
+
+```bash
+kubectl config use-context kind-signing-demo
+kubectl get nodes
+```
+
+Create the Argo CD namespace, install Argo CD, and wait for its deployments:
 
 ```bash
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
@@ -72,150 +149,212 @@ kubectl wait --for=condition=Available deployment --all -n argocd --timeout=300s
 kubectl get pods -n argocd
 ```
 
-All Argo CD pods should become Ready. If not, see [troubleshooting](demo/troubleshooting.md).
-
-To open the Argo CD API/UI locally, run this in a separate terminal:
-
-```bash
-kubectl port-forward svc/argocd-server -n argocd 8080:443
-```
-
-Open `https://localhost:8080` in your browser. For the initial admin password:
-
-```bash
-kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath="{.data.password}" | base64 -d
-echo
-```
-
-Sign in with username `admin`. Treat the initial password as a secret and change it after first login if you keep using the installation.
-
-## Step 2 — Configure staging GitOps
-
-The Application manifest is already stored at `argocd/staging-application.yaml`. Apply it once as the cluster operator:
+Apply the staging Application once as the cluster operator:
 
 ```bash
 kubectl apply -f argocd/staging-application.yaml
-kubectl get application demo-app-staging -n argocd
+kubectl get applications -n argocd
 kubectl get deployment,service -n staging
-kubectl get pods -n staging -l app=demo-app
+kubectl get pods -n staging
 ```
 
-The Application points to:
+The Application should be named `demo-app-staging` and should show **Synced** and **Healthy** after the initial reconciliation. It watches:
 
 - Repository: `https://github.com/sumanthcloudm-sudo/demo-app.git`
 - Branch: `main`
 - Path: `deploy/staging`
 - Destination namespace: `staging`
-- Automated sync: enabled, with `prune: true` and `selfHeal: true`
-- `CreateNamespace=true`: creates `staging` if it does not exist
+- Automated sync with `prune: true` and `selfHeal: true`
 
-### Test 1 — prove GitOps auto-sync
-
-The acceptance test starts with `replicas: 1`. **The current committed staging Deployment has been observed with `replicas: 3`; set it to 1 in a reviewed Git commit and wait for Argo CD to sync before starting this test.**
-
-1. Create a branch and change `replicas: 1` to `replicas: 2` in `deploy/staging/deployment.yaml`.
-2. Open a pull request and merge it into `main`.
-3. Do not run `kubectl apply` or `kubectl scale` on the staging Deployment.
-4. Watch Argo CD and Kubernetes:
+**Test staging auto-sync:** starting from `replicas: 1`, change the value to `replicas: 2` in GitHub (or a local branch), open a PR, and merge it into `main`. Do not run `kubectl apply` or `kubectl scale` on the app Deployment. Within 3 minutes, check:
 
 ```bash
-kubectl get application demo-app-staging -n argocd -w
-kubectl get deployment demo-app -n staging -w
+kubectl get deployment demo-app -n staging
+kubectl get pods -n staging -l app=demo-app
+kubectl get application demo-app-staging -n argocd
 ```
 
-**Pass:** within 3 minutes of the merge, the Application is **Synced** and **Healthy**, and the Deployment has **2/2** ready replicas. Argo CD—not a GitHub Actions deployment command—made the change.
+**Expected result:** the Deployment has 2 desired and 2 ready replicas, and the Argo CD Application is Synced and Healthy. Argo CD performs the deployment after detecting the Git change.
 
-Detailed steps: [demo/test-staging.md](demo/test-staging.md).
+### Step 3 — Configure automatic PR preview environments
 
-## Step 3 — Configure PR preview environments
-
-### Create a read-only GitHub token
+#### Create a read-only GitHub token
 
 Create a fine-grained GitHub Personal Access Token scoped only to `sumanthcloudm-sudo/demo-app`, with:
 
 - Repository **Metadata: Read-only**
 - **Pull requests: Read-only**
 
-Do not grant Contents write, Actions write, Administration, or other permissions for this discovery task. Follow [applicationset/github-secret.md](applicationset/github-secret.md) to create the Kubernetes Secret locally. The token must be stored as Secret `github-token`, key `token`, in namespace `argocd`. Never commit or print the token.
+Do not grant write permissions for this PR-discovery task. GitHub displays the token once, so copy it securely. Follow `poc2/applicationset/github-secret.md` for the full instructions.
 
-### Apply the ApplicationSet
+#### Create the Kubernetes Secret
+
+Run these commands in Bash. The token is entered without being echoed and is not saved in a repository file:
 
 ```bash
-kubectl apply -f poc2/applicationset/preview-appset.yaml
-kubectl get applicationset demo-app-pr-previews -n argocd
+kubectl config use-context kind-signing-demo
+kubectl get namespace argocd
+
+read -s -p "GitHub read-only PAT: " GITHUB_TOKEN
+echo
+kubectl create secret generic github-token \
+  --namespace argocd \
+  --from-literal=token="$GITHUB_TOKEN" \
+  --dry-run=client -o yaml | kubectl apply -f -
+unset GITHUB_TOKEN
+
+kubectl get secret github-token -n argocd
 ```
 
-The ApplicationSet is configured to:
+The Secret name and key must match the ApplicationSet exactly:
 
-- Use the GitHub pull-request generator for `sumanthcloudm-sudo/demo-app`.
-- Select open PRs with the exact label `preview`.
-- Poll GitHub every 60 seconds.
-- Create an Application named `demo-app-pr-<number>`.
-- Use the PR head commit and `deploy/staging/` as its source.
-- Deploy into namespace `pr-<number>`.
-- Enable automated sync, pruning, self-healing, and `CreateNamespace=true`.
+- Secret: `github-token`
+- Key: `token`
+- Namespace: `argocd`
 
-### Test 2 — create a preview
+Never print, commit, or share the token.
 
-1. Create a branch containing `deploy/staging/deployment.yaml` and `deploy/staging/service.yaml` (a harmless manifest annotation change is sufficient).
-2. Open a pull request against `main`.
-3. Add the exact `preview` label to the open PR.
-4. Allow approximately 60–120 seconds for polling and reconciliation.
-5. Replace `<PR_NUMBER>` with the pull request number:
+#### Apply the ApplicationSet
+
+```bash
+kubectl apply -f argocd/pr-previews.yaml
+kubectl get applicationset -n argocd
+kubectl describe applicationset demo-app-pr-previews -n argocd
+```
+
+The ApplicationSet checks GitHub every 60 seconds for open PRs with the exact `preview` label. It creates an Argo CD Application named `demo-app-pr-<number>` and targets namespace `pr-<number>`. The manifest also configures namespace tracking metadata so cleanup can be reconciled when the generated Application is removed.
+
+### Step 4 — Test and prepare the Day 5 demo
+
+#### Test 1 — Create a preview
+
+1. Switch to the `main` branch and pull the latest changes.
+2. Create a new branch that differs from `main`, make a small change, and push the branch.
+3. Open a Pull Request against `main`.
+4. Add the exact GitHub label `preview` to the PR.
+5. From the local `demo-app` repository folder on `main`, run:
+
+```bash
+./preview.sh
+```
+
+The script finds open PRs with the `preview` label, selects the newest one by default, waits for its preview Application and namespace, waits for the expected Deployment/pods, and opens the Argo CD dashboard. You can pass a specific open preview PR number as an argument:
+
+```bash
+./preview.sh <PR_NUMBER>
+```
+
+In the dashboard, confirm that `demo-app-pr-<number>` is Synced and Healthy. Confirm the preview pods are Ready:
+
+```bash
+kubectl get application demo-app-pr-<PR_NUMBER> -n argocd
+kubectl get pods -n pr-<PR_NUMBER>
+kubectl get deployment,service -n pr-<PR_NUMBER>
+```
+
+Replace `<PR_NUMBER>` with the actual PR number.
+
+**Expected result:** Argo CD creates the PR Application and its `pr-<number>` namespace, synchronizes the sample app, and the pod becomes Ready. Kyverno from POC 1 continues to enforce the signed-image policy.
+
+#### Test 2 — Automatic cleanup
+
+1. Close the Pull Request on GitHub without merging it.
+2. Wait for the ApplicationSet to detect the closed PR (polling is every 60 seconds; allow extra time for resource and namespace deletion).
+3. Check the Applications and namespace:
 
 ```bash
 kubectl get applications -n argocd
 kubectl get namespace pr-<PR_NUMBER>
-kubectl get deployment,service -n pr-<PR_NUMBER>
 kubectl get pods -n pr-<PR_NUMBER>
 ```
 
-**Pass:** Argo CD creates `demo-app-pr-<PR_NUMBER>`, the namespace is created, and the PR's Deployment and Service are synced there. The pod becomes Ready and Kyverno accepts the existing POC 1 signed image digest.
+**Expected result:** the generated PR Application and its managed workload are deleted, and the `pr-<number>` namespace is removed. The current `argocd/pr-previews.yaml` includes namespace tracking metadata in addition to `CreateNamespace=true); still verify that the namespace itself disappears. Do not manually delete it during the acceptance test.
 
-Do not manually create the namespace or deploy preview resources with kubectl.
+## 6. Argo CD dashboard
 
-Detailed steps: [demo/test-preview.md](demo/test-preview.md).
+When you run `./preview.sh`, the script starts a local port-forward, finds an available local port, and opens the dashboard page for the selected preview Application. Keep the script running while you use that dashboard; the port-forward is stopped when the script exits.
 
-## Step 4 — Test PR cleanup (important namespace caveat)
-
-1. Confirm the generated Application and preview workload exist.
-2. Close the pull request (it does not need to be merged).
-3. Wait for the next ApplicationSet poll/reconciliation (normally around 60 seconds, allowing extra time).
-4. Check:
+If you are not using the script, start the port-forward manually in a separate terminal:
 
 ```bash
-kubectl get applications -n argocd
-kubectl get namespace pr-<PR_NUMBER>
-kubectl get all -n pr-<PR_NUMBER>
+kubectl port-forward -n argocd svc/argocd-server 8080:443
 ```
 
-When a PR no longer matches the generator, its generated Application is removed. The Application resource finalizer cascades deletion of the resources managed by that Application. **However, `CreateNamespace=true` by itself does not guarantee that the generated namespace is deleted.** Argo CD does not normally track a namespace it created this way. The current `poc2/applicationset/preview-appset.yaml` has `CreateNamespace=true` but does not configure namespace tracking/ownership.
+Then open:
 
-Therefore, do not claim the namespace-cleanup acceptance test passes merely because the generated Application and its Deployment/Service disappear. Verify that `pr-<PR_NUMBER>` is actually removed. If it remains, the ApplicationSet needs an explicit namespace lifecycle solution (for example, an appropriately configured `managedNamespaceMetadata` tracking annotation, or a Namespace manifest managed by the Application), followed by a fresh close-PR test. Do not manually delete the namespace during the acceptance test.
+`https://localhost:8080`
 
-Detailed steps: [demo/test-cleanup.md](demo/test-cleanup.md).
+Keep the port-forward terminal open. If your local Argo CD service is configured for HTTP instead, use the service's configured port and matching URL.
 
-## Definition of done
+For the initial admin password:
 
-- [ ] Argo CD is running in namespace `argocd` in the existing `kind-signing-demo` cluster.
-- [ ] The staging Application watches `main/deploy/staging` and targets namespace `staging`.
-- [ ] A Git merge changing replicas from 1 to 2 results in 2/2 ready replicas within 3 minutes, without a CI `kubectl apply` deployment.
-- [ ] The ApplicationSet discovers only open PRs labeled `preview`, using the read-only GitHub token and 60-second polling.
-- [ ] A labeled PR creates its `pr-<number>` namespace and a Ready preview workload.
-- [ ] Closing the PR removes the generated Application and its workload.
-- [ ] Namespace deletion is separately verified; if the namespace remains, record the cleanup item as not yet complete and implement/test namespace ownership cleanup.
-- [ ] Kyverno continues enforcing the POC 1 signature policy; do not bypass it.
+```bash
+kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath="{.data.password}" | base64 -d
+echo
+```
 
-## Historical demo evidence
+Sign in with username `admin`. Treat the initial password as a secret.
 
-Earlier POC notes record a preview for PR 86 with a Running pod in `pr-86`, and a PR 89 script run that observed three open preview PRs and three pods. Treat these as **historical observations**, not proof that the current configuration passes every acceptance criterion. Re-run the tests above for the current commit.
+## 7. preview.sh — the execution key
 
-## Troubleshooting
+Run `./preview.sh` from the repository's `main` branch after at least one open PR has the `preview` label.
 
-See [demo/troubleshooting.md](demo/troubleshooting.md) for Argo CD health, staging sync, PR generator, Kyverno rejection, preview namespace, and wrong-context checks.
+The script:
 
-## Official documentation
+1. Verifies that the current branch is `main` and pulls the latest `main`.
+2. Uses GitHub CLI (`gh`) to find open PRs with the `preview` label.
+3. Counts those PRs and selects the newest PR by default (or the PR number supplied as an argument).
+4. Changes the `replicas` value in `deploy/staging/deployment.yaml` to the number of open preview PRs.
+5. Runs `git add -u`, commits tracked changes if needed, and pushes to `origin main`.
+6. Waits for the selected preview Application and namespace, then waits for the expected replica count and Deployment rollout.
+7. Displays the preview resources, starts a local Argo CD port-forward, and opens the dashboard for that preview Application.
 
-- [Argo CD Pull Request Generator](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-Pull-Request/)
-- [ApplicationSet controller behavior](https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Argo-CD-Integration/)
-- [Argo CD Create Namespace sync option and namespace tracking](https://argo-cd.readthedocs.io/en/stable/user-guide/sync-options/)
+**Important before running the script:**
+
+- It must be run from the repository on branch `main`.
+- GitHub CLI must be installed and authenticated (`gh auth login`).
+- It modifies `deploy/staging/deployment.yaml` and can commit/push tracked changes to `main`. Review the diff and commit or stash unrelated tracked changes first.
+- It does not run `kubectl apply` to deploy the app. Argo CD observes the Git change and synchronizes the cluster.
+- The script uses `powershell.exe` to open the dashboard, so automatic browser opening is intended for Windows with WSL integration. On other systems, use the printed dashboard URL manually.
+- The script is a convenience for the demo, not a required part of Argo CD's GitOps reconciliation.
+
+## 8. Demo evidence
+
+This section records the tests previously run. Treat these as historical observations; re-run the steps above to demonstrate the current repository state.
+
+### Example 1 — PR 86, preview created and cleaned up
+
+1. A Pull Request was opened from branch `feat/pr-preview-applicationset` into `main`; GitHub assigned PR number 86.
+2. The `preview` label was added to PR 86.
+3. After about a minute, the generated Application `demo-app-pr-86` and namespace `pr-86` appeared.
+4. The pod in `pr-86` showed Running.
+5. PR 86 was closed without merging.
+6. After approximately one to two minutes, namespace `pr-86` was gone.
+
+**Recorded result:** preview creation and namespace cleanup worked in that test.
+
+### Example 2 — PR 89, run with preview.sh
+
+1. A second Pull Request was opened and assigned PR number 89.
+2. The `preview` label was added to PR 89.
+3. `./preview.sh` was run from `main` in the `demo-app` folder.
+4. The script found three open preview PRs and selected the newest one, PR 89.
+5. It set the staging manifest replica count to 3 because three preview PRs were open.
+6. Namespace `pr-89` appeared with three running pods.
+7. The script displayed the resources, started the port-forward, and opened the Argo CD dashboard for `demo-app-pr-89`.
+8. The Application showed Synced and Healthy.
+
+**Recorded result:** the script selected the newest labeled PR, waited for its preview resources, and opened the dashboard.
+
+## Final result / Definition of Done
+
+- [ ] Argo CD is installed and running in namespace `argocd` in the existing `kind-signing-demo` cluster.
+- [ ] The staging Application watches `main/deploy/staging` and deploys to namespace `staging`.
+- [ ] Merging a Git change from 1 to 2 replicas results in 2 ready staging replicas within 3 minutes, without a CI `kubectl apply` deployment.
+- [ ] The GitHub read-only PAT is stored as Secret `github-token`, key `token`, in namespace `argocd`.
+- [ ] The ApplicationSet discovers open PRs labeled `preview` and checks GitHub every 60 seconds.
+- [ ] A labeled PR creates `pr-<number>` and a Ready preview workload.
+- [ ] Closing the PR removes its generated Application, managed workload, and preview namespace.
+- [ ] Kyverno continues enforcing the POC 1 signed-image policy.
+- [ ] The Day 5 demo shows staging auto-sync, PR preview creation, and PR cleanup.
+
