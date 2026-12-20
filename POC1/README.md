@@ -258,7 +258,7 @@ Helm is a Kubernetes package manager. We use it later to install Kyverno. **Inst
 
 **Success check:** Helm prints its version.
 
-### 7. Final installation check
+### 6. Final installation check
 
 Run these commands in Ubuntu (or the Mac Terminal). Each should print version information:
 
@@ -298,7 +298,7 @@ If a command says "command not found," the tool may not be installed or may not 
 
 ---
 
-## Steps 1 to 5: Files and Commands
+## Steps 1 to 6: Files and Commands
 
 Run these from the root of the `demo-app` repository.
 
@@ -363,7 +363,7 @@ docker pull ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
 
 **Expected:** the image downloads and prints a `Digest: sha256:...` line.
 
-### Step 2: Create the kind cluster
+### Step 3: Create the kind cluster
 
 ```bash
 kind create cluster --name poc1
@@ -375,7 +375,7 @@ kind create cluster --name poc1
 
 **If it already exists:** the cluster from an earlier attempt can be reused. Check with `kind get clusters`.
 
-### Step 3: Install Kyverno
+### Step 4: Install Kyverno
 
 ```bash
 helm repo add kyverno https://kyverno.github.io/kyverno/
@@ -393,7 +393,7 @@ kubectl get pods -n kyverno
 
 **If Kyverno is already installed:** `helm install` will fail with "cannot re-use a name." That is fine. The pods check above is the real test.
 
-### Step 4: Apply the Kyverno policy
+### Step 5: Apply the Kyverno policy
 
 **Open this file first:**
 
@@ -419,7 +419,7 @@ A warning that ClusterPolicy is deprecated in newer Kyverno versions is normal f
 
 **If the file is not found:** locate it with `find . -name "verify-image-signature.yaml"` from the repo root, then apply the path it prints.
 
-### Step 5: Test and demo
+### Step 6: Test and demo
 
 #### Test 1: Unsigned image must be blocked
 
