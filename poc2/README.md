@@ -444,16 +444,11 @@ Keep the script running while you use the dashboard; it keeps the local port-for
 #### Test 2 — Automatic cleanup
 
 1. Close the Pull Request on GitHub without merging it.
-2. Wait for the ApplicationSet to detect the closed PR (polling is every 60 seconds; allow extra time for resource and namespace deletion).
-3. Check the Applications and namespace:
+2. Do not run `./preview.sh` again. The ApplicationSet detects the closed PR automatically during its GitHub polling cycle, which runs every 60 seconds.
+3. Allow extra time for Argo CD to delete the generated Application, its managed workload, and the preview namespace.
+4. Verify in the Argo CD dashboard that the generated PR Application has been removed. Also confirm that the `pr-<number>` namespace and its workload are gone.
 
-```bash
-kubectl get applications -n argocd
-kubectl get namespace pr-<PR_NUMBER>
-kubectl get pods -n pr-<PR_NUMBER>
-```
-
-**Expected result:** the generated PR Application and its managed workload are deleted, and the `pr-<number>` namespace is removed. The current `argocd/pr-previews.yaml` includes namespace tracking metadata in addition to `CreateNamespace=true); still verify that the namespace itself disappears. Do not manually delete it during the acceptance test.
+**Expected result:** The generated PR Application and its managed workload are deleted, and the `pr-<number>` namespace is removed. The current `argocd/pr-previews.yaml` includes namespace tracking metadata in addition to `CreateNamespace=true`; verify that the namespace itself disappears. Do not manually delete the namespace during the acceptance test.
 
 ## 6. Argo CD dashboard
 
