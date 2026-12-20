@@ -151,7 +151,19 @@ kubectl get pods -n cell-01
 kubectl get pods -n vault-cell
 ```
 
-Expected: `namespace/cell-01 created`, `namespace/vault-cell created`, a `created` line for each object, and pods showing `Running`. `kubectl apply -f` creates each file’s objects. `-n` picks the namespace.
+**What each command does:**
+
+| Command | Purpose |
+|---|---|
+| `kubectl create namespace cell-01` | Creates the `cell-01` namespace, which acts as the first isolated cell for the gateway and rogue client pods. |
+| `kubectl create namespace vault-cell` | Creates the `vault-cell` namespace, which holds the protected vault service pod. |
+| `kubectl apply -f poc-3/step-1-create-isolated-cells/workloads/` | Reads and applies the Kubernetes YAML manifests in the workloads directory. This creates the vault, gateway, and rogue workloads and their ServiceAccounts as defined in those files. |
+| `kubectl get pods -n cell-01` | Lists the pods in the `cell-01` namespace so you can check the gateway and rogue pods' status. |
+| `kubectl get pods -n vault-cell` | Lists the pods in the `vault-cell` namespace so you can check the vault pod's status. |
+
+**Why are there two namespaces?** They separate the client workloads from the protected vault workload. This creates the two isolated cells used in the later NetworkPolicy and Istio security steps.
+
+Expected: `namespace/cell-01 created`, `namespace/vault-cell created`, a `created` line for each object, and pods showing `Running`. The `-f` option points `kubectl apply` to the YAML directory, and `-n` selects the namespace for the pod listing.
 
 ### Step 2: Layer 1, default-deny NetworkPolicy
 
