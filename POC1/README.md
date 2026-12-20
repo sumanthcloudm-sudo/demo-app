@@ -16,7 +16,7 @@ This POC builds a small local version of a "digital stamp" system for container 
 - If the image came from our workflow and carries a valid signature, the pod is allowed to run.
 - If the image is unsigned or was signed by something else, Kyverno blocks the pod before it starts.
 
-Everything runs on your laptop. No cloud account is needed.
+The Kubernetes testing environment runs locally on your laptop. GitHub Actions and GitHub Container Registry (GHCR) are used for automated image building, signing, and image storage.
 
 **What this POC proves:** a container built and pushed outside the pipeline cannot run in the cluster.
 
@@ -36,7 +36,7 @@ Everything runs on your laptop. No cloud account is needed.
 | **Tag** | A human-readable label on an image, such as `poc1-signed`. |
 | **kind (Kubernetes in Docker)** | Runs a full Kubernetes cluster inside Docker on your laptop. |
 | **Kubernetes (K8s)** | The system that runs containers and manages them. |
-| **Pod** | The smallest unit Kubernetes runs. Our test pods are `test-bad` and `test-good`. |
+| **Pod** | The smallest unit Kubernetes runs. Our test pods are `poc1-unsigned-check` and `poc1-signed-check`. |
 | **Admission controller** | A component that accepts or rejects objects before they are created in the cluster. |
 | **Kyverno** | A Kubernetes policy engine that acts as the admission controller for our policy. |
 | **ClusterPolicy** | A Kyverno rule that applies across the whole cluster. Ours is `poc1-verify-demo-app-signature`. |
@@ -309,7 +309,7 @@ This image is pushed directly from your laptop without the GitHub Actions signin
 **Build the Java application image** from the repository root:
 
 ```bash
-docker build -t ghcr.io/sumanthcloudm-sudo/demo-app:unsigned -f ./POC1/Dockerfile ./POC1
+docker build -t ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned -f ./POC1/Dockerfile ./POC1
 ```
 
 **Log in to GitHub Container Registry (GHCR):**
@@ -330,7 +330,7 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-std
 **Push the unsigned image:**
 
 ```bash
-docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
+docker push ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned
 ```
 
 **Expected:** Docker pushes the image and prints its digest. This image is deliberately unsigned; do not sign it.
@@ -433,7 +433,7 @@ A warning that ClusterPolicy is deprecated in newer Kyverno versions is normal f
 #### Test 1: Unsigned image must be blocked
 
 ```bash
-kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
+kubectl run poc1-unsigned-check --image=ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned
 ```
 
 **Expected:** the command fails with an admission webhook error from Kyverno. The error names the policy `poc1-verify-demo-app-signature` and says no matching signatures were found. The pod is not created.
@@ -443,16 +443,16 @@ kubectl run test-bad --image=ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
 #### Test 2: Signed image must be allowed
 
 ```bash
-kubectl run test-good --image=ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
-kubectl get pod test-good
+kubectl run poc1-signed-check --image=ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
+kubectl get pod poc1-signed-check
 ```
 
-**Expected:** `pod/test-good created`, then `STATUS Running` with `READY 1/1`.
+**Expected:** `pod/poc1-signed-check created`, then `STATUS Running` with `READY 1/1`.
 
-**If you see `AlreadyExists`:** an earlier test-good pod is still present. Delete it, then run the create command again:
+**If you see `AlreadyExists`:** an earlier poc1-signed-check pod is still present. Delete it, then run the create command again:
 
 ```bash
-kubectl delete pod test-good
+kubectl delete pod poc1-signed-check
 ```
 
 ---
@@ -463,8 +463,8 @@ The demo shows two results in one 10-minute run:
 
 | Test | Image | Result |
 |------|-------|--------|
-| test-bad | `demo-app:unsigned` | Blocked by Kyverno at admission |
-| test-good | `demo-app:poc1-signed` | Created and Running |
+| poc1-unsigned-check | `demo-app:unsigned` | Blocked by Kyverno at admission |
+| poc1-signed-check | `demo-app:poc1-signed` | Created and Running |
 
 Kyverno checks the image signature against the GitHub workflow identity. A container built and pushed outside the pipeline cannot run in this cluster.
 
@@ -475,7 +475,7 @@ Kyverno checks the image signature against the GitHub workflow identity. A conta
 When the demo is finished, remove the test pods and the cluster:
 
 ```bash
-kubectl delete pod test-good --ignore-not-found
-kubectl delete pod test-bad --ignore-not-found
+kubectl delete pod poc1-signed-check --ignore-not-found
+kubectl delete pod poc1-unsigned-check --ignore-not-found
 kind delete cluster --name poc1
 ```
