@@ -258,25 +258,6 @@ Helm is a Kubernetes package manager. We use it later to install Kyverno. **Inst
 
 **Success check:** Helm prints its version.
 
-### 6. Cosign
-
-Cosign verifies and signs container images. GitHub Actions uses it to sign the image created by the workflow.
-
-- **Ubuntu / Windows WSL2 (Ubuntu terminal, AMD64):**
-  ```bash
-  curl -LO https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64
-  sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
-  rm -f ./cosign-linux-amd64
-  cosign version
-  ```
-- **Mac:**
-  ```bash
-  brew install cosign
-  cosign version
-  ```
-
-**Success check:** Cosign prints its version.
-
 ### 7. Final installation check
 
 Run these commands in Ubuntu (or the Mac Terminal). Each should print version information:
@@ -287,7 +268,6 @@ docker --version
 kind version
 kubectl version --client
 helm version
-cosign version
 ```
 
 Finally, make sure Docker is working:
@@ -296,7 +276,7 @@ Finally, make sure Docker is working:
 docker run hello-world
 ```
 
-If all commands succeed, the required tools are installed. Continue to **Steps 1 to 5: Files and Commands** below.
+If all commands succeed, the required local tools are installed. Cosign is set up and run by GitHub Actions, so you do not need to install it on your laptop. Continue to **Steps 1 to 5: Files and Commands** below.
 
 **Important:** The Linux download commands above are for AMD64 (x86-64). ARM64 computers need ARM64 binaries. On Windows WSL2, all commands in this section belong in the Ubuntu terminal except the single `wsl --shutdown` command, which belongs in PowerShell.
  
@@ -312,7 +292,6 @@ After installing the tools, run these commands. Each command should display the 
 | kind | `kind version` | kind version information |
 | kubectl | `kubectl version --client` | Kubernetes client version |
 | Helm | `helm version` | Helm version information |
-| Cosign | `cosign version` | Cosign version information |
 | Git | `git --version` | Git version information |
 
 If a command says "command not found," the tool may not be installed or may not be on your PATH. Re-run the relevant installation step and open a new terminal. For Docker, also make sure Docker Desktop or the Docker Engine service is running.
