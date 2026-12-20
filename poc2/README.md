@@ -309,23 +309,34 @@ Do not grant write permissions. The ApplicationSet only needs to discover PRs an
 
 #### 2. Create the Kubernetes Secret
 
-The token must be stored as a Kubernetes Secret in the `argocd` namespace so the ApplicationSet controller can read it. Run these commands in Bash from the root folder of your `demo-app` repository. Enter the token only when prompted; it will not be displayed or saved in a repository file.
+The token must be stored as a Kubernetes Secret in the `argocd` namespace so the ApplicationSet controller can read it. Run these commands in Bash from the root folder of your `demo-app` repository.
 
-First, select the POC 1 cluster and confirm that the `argocd` namespace exists:
+**A. Select the POC 1 cluster and check the Argo CD namespace**
 
 ```bash
 kubectl config use-context kind-signing-demo
 kubectl get namespace argocd
 ```
 
-Next, securely enter the token:
+- `kubectl config use-context kind-signing-demo` switches kubectl to the existing POC 1 kind cluster. This ensures the Secret is created in the correct cluster.
+- `kubectl get namespace argocd` checks that the `argocd` namespace exists. It should already exist after Step 2.
+
+**B. Enter the GitHub token securely**
 
 ```bash
 read -s -p "GitHub read-only PAT: " GITHUB_TOKEN
 echo
 ```
 
-Create or update the Secret. The Secret name is `github-token`, and the key holding the token is `token`:
+- `read` asks you to enter the token.
+- `-s` hides the characters as you type, so the token is not displayed on screen.
+- `-p` displays the prompt text.
+- `GITHUB_TOKEN` stores the entered token temporarily in a shell variable.
+- `echo` moves the cursor to a new line after you press Enter. It does not print the token.
+
+Paste the token at the prompt and press Enter.
+
+**C. Create or update the Kubernetes Secret**
 
 ```bash
 kubectl create secret generic github-token \
@@ -334,12 +345,24 @@ kubectl create secret generic github-token \
   --dry-run=client -o yaml | kubectl apply -f -
 ```
 
-Clear the token from the shell variable, then verify that the Secret exists. This command displays Secret metadata only, not the token value:
+What each part does:
+
+- `kubectl create secret generic github-token` defines a Secret named `github-token`.
+- `--namespace argocd` creates it in the `argocd` namespace.
+- `--from-literal=token="$GITHUB_TOKEN"` stores the token under the Secret key named `token`.
+- `--dry-run=client -o yaml` generates the Secret configuration locally without creating it yet.
+- `|` sends that generated configuration to the next command.
+- `kubectl apply -f -` creates the Secret or updates it if it already exists. The `-` means read the configuration from the command pipeline.
+
+**D. Clear the temporary token and verify the Secret**
 
 ```bash
 unset GITHUB_TOKEN
 kubectl get secret github-token -n argocd
 ```
+
+- `unset GITHUB_TOKEN` removes the temporary token variable from your current shell.
+- `kubectl get secret github-token -n argocd` confirms that the Secret exists in the `argocd` namespace. It displays Secret metadata, not the token value.
 
 The Secret name and key must match the ApplicationSet configuration exactly:
 
@@ -348,7 +371,6 @@ The Secret name and key must match the ApplicationSet configuration exactly:
 - Namespace: `argocd`
 
 Never print, commit, or share the token.
-
 #### 3. Apply and check the ApplicationSet
 
 Apply the ApplicationSet YAML file to the cluster. This registers the PR-preview configuration with the Argo CD ApplicationSet controller:
