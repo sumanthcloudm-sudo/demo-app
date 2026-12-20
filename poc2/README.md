@@ -452,9 +452,7 @@ Keep the script running while you use the dashboard; it keeps the local port-for
 
 ## 6. Argo CD dashboard
 
-When you run `./preview.sh`, the script starts a local port-forward, finds an available local port, and opens the dashboard page for the selected preview Application. Keep the script running while you use that dashboard; the port-forward is stopped when the script exits.
-
-If you are not using the script, start the port-forward manually in a separate terminal:
+If you need to open the Argo CD dashboard manually, start the port-forward in a separate terminal:
 
 ```bash
 kubectl port-forward -n argocd svc/argocd-server 8080:443
@@ -464,16 +462,16 @@ Then open:
 
 `https://localhost:8080`
 
-Keep the port-forward terminal open. If your local Argo CD service is configured for HTTP instead, use the service's configured port and matching URL.
+Keep the port-forward terminal open while using the dashboard.
 
 For the initial admin password:
 
 ```bash
 kubectl get secret argocd-initial-admin-secret -n argocd -o jsonpath="{.data.password}" | base64 -d
-echo
 ```
 
 Sign in with username `admin`. Treat the initial password as a secret.
+
 
 ## 7. preview.sh — the execution key
 
