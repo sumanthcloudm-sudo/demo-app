@@ -58,110 +58,128 @@ We create two cells, `cell-01` for a regular customer and `vault-cell` for the v
 
 Also needed: about 8 GB of free RAM, 20 GB of free disk space, and an internet connection.
 
-## Install Each Tool
+## Install Each Tool and Check Its Version
 
-Install the tools in the order shown below. Choose the instructions for your operating system. Run each command separately in your terminal and wait for it to finish before running the next command.
+Install the required tools in the order shown below. Choose the instructions for your operating system. Run each command separately and wait for it to finish before running the next command. After installing each tool, run its check command before moving to the next tool.
 
-### 1. Docker
+### 1. Git
 
-Docker runs the containers that make up the Kubernetes cluster.
+Git is used to clone and manage the GitHub repository.
 
-- **Ubuntu:** Run:
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):**
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y git
+  git --version
+  ```
+- **Mac:**
+  ```bash
+  brew install git
+  git --version
+  ```
+
+**Version check:** `git --version`. Confirm that Git prints a version number.
+
+### 2. Docker
+
+Docker runs the containers that make up the local Kubernetes cluster. Docker must be running before you create the kind cluster.
+
+- **Ubuntu:** Run each command separately:
   ```bash
   curl -fsSL https://get.docker.com | sudo sh
   sudo usermod -aG docker $USER
   ```
-  The first command installs Docker. The second adds your user to the Docker group. Log out and back in (or restart your WSL2 session) before continuing.
-
+  Log out and back in (or restart your WSL2 session) so the group change takes effect. Then start Docker if it is not already running:
+  ```bash
+  sudo systemctl enable --now docker
+  ```
 - **Mac:** Install Docker Desktop:
   ```bash
   brew install --cask docker
   ```
-  Then open Docker from Applications and wait until Docker has started.
+  Open Docker from Applications and wait until Docker has started.
+- **Windows:** Use Docker Desktop with WSL2 integration enabled, or install Docker Engine inside Ubuntu/WSL2 using the Ubuntu instructions above.
 
-- **Windows:** Open your Ubuntu/WSL2 terminal and follow the Ubuntu commands above. Alternatively, use Docker Desktop with WSL2 integration enabled.
+**Version and running checks:** Run:
+```bash
+docker --version
+docker info
+```
+The first command prints the installed Docker version. The second confirms that the Docker daemon is running. If `docker info` cannot connect to the daemon, start Docker before continuing.
 
-### 2. kind
+### 3. kind
 
-kind creates the Kubernetes cluster inside Docker.
+kind creates the local Kubernetes cluster inside Docker.
 
 - **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run each command separately:
   ```bash
   curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
   sudo install -o root -g root -m 0755 kind /usr/local/bin/kind
   ```
-  These commands download the kind binary and install it in `/usr/local/bin`.
-
-- **Mac:** Run:
+- **Mac:**
   ```bash
   brew install kind
   ```
 
-### 3. kubectl
+**Version check:** Run:
+```bash
+kind version
+```
+Confirm that the command prints the installed kind version.
 
-kubectl is the command-line tool that talks to the Kubernetes cluster.
+### 4. kubectl
+
+kubectl is the command-line tool used to communicate with the Kubernetes cluster.
 
 - **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run each command separately:
   ```bash
   curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
   sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
   ```
-  These commands download kubectl and install it in `/usr/local/bin`.
-
-- **Mac:** Run:
+- **Mac:**
   ```bash
   brew install kubectl
   ```
 
-### 4. istioctl
+**Version check:** Run:
+```bash
+kubectl version --client
+```
+Confirm that the command prints the kubectl client version.
 
-`istioctl` is the Istio command-line tool used to install, configure, and troubleshoot the Istio service mesh. In this POC, Istio provides the Layer 2 service-to-service security controls.
+### 5. istioctl
 
-- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run:
+istioctl is the Istio command-line tool used to install and manage the Istio service mesh. In this POC, Istio provides the Layer 2 service-to-service security controls.
+
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Download and extract Istio:
   ```bash
   curl -L https://istio.io/downloadIstio | sh -
   ```
-  This downloads and extracts Istio into a versioned folder. Enter that folder (replace `1.32.2` with the versioned folder created by the download), then install the CLI:
+  Enter the versioned folder created by the download (replace `1.XX.X` with the actual folder name), install the CLI, and return to the repository folder:
   ```bash
-  cd istio-1.32.2
+  cd istio-1.XX.X
   sudo install -m 0755 bin/istioctl /usr/local/bin/istioctl
   cd ..
   ```
-  The install command places `istioctl` in `/usr/local/bin`, which should be on your PATH.
-
-
-- **Verify:** Run:
+- **Mac:** Use Homebrew:
   ```bash
-  istioctl version --remote=false
-  ```
-  This checks that the local `istioctl` client is installed and available.
-
-### 5. Git
-
-Git saves and pushes your work to GitHub.
-
-- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run:
-  ```bash
-  sudo apt-get update
-  sudo apt-get install -y git
-  ```
-  The first command refreshes the package list. The second installs Git.
-
-- **Mac:** Run:
-  ```bash
-  brew install git
+  brew install istioctl
   ```
 
-## Check Each Version
+**Version check:** Run:
+```bash
+istioctl version --remote=false
+```
+This checks the local istioctl client. It does not require Istio to be installed in the cluster yet.
 
-- **Docker:** `docker --version`. Expected: `Docker version 27.x.x, build xxxxxxx`
-- **kind:** `kind version`. Expected: `kind v0.27.0 go1.xx.x linux/amd64`
-- **kubectl:** `kubectl version --client`. Expected: `Client Version: v1.34.0`
-- **istioctl:** `istioctl version --remote=false`. Expected: `client version: 1.2x.x`
-- **Git:** `git --version`. Expected: `git version 2.4x.x`
+### Installation notes
 
-If a command says “command not found,” that tool is not on your PATH. Re-run its install command.
-
+- **curl** is used by the Linux installation commands. Check it with `curl --version`. It is normally available on recent Ubuntu and macOS installations.
+- **Mac users:** Install Homebrew first if it is not already installed; Homebrew is required for the Mac installation commands above. Check it with `brew --version`.
+- **Windows users:** Run the Linux commands in the Ubuntu/WSL2 terminal, not PowerShell, unless the instruction specifically says Docker Desktop.
+- If a version command says `command not found`, the tool is not installed correctly or its installation folder is not on your PATH. Resolve that before continuing.
+- The version numbers printed may differ from the examples or versions shown in this README. The important point is that each command completes and reports an installed version.
+  
 ## Steps 1 to 4: Files and Commands
 
 Run these from the `demo-app` folder. Open each file listed under a step, then run the commands in that step.
