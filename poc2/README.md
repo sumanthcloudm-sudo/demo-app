@@ -1,6 +1,8 @@
 # POC 2 — GitOps with Argo CD and PR Preview Environments
 
-**Repository:** https://github.com/sumanthcloudm-sudo/demo-app
+**Repository:** [demo-app – GitHub](https://github.com/sumanthcloudm-sudo/demo-app)
+
+This repository contains the POC 2 implementation, configuration files, automation script, and step-by-step instructions for deploying applications using Argo CD GitOps and managing temporary PR preview environments on a local Kubernetes cluster.
 
 ## 1. What is this POC?
 
