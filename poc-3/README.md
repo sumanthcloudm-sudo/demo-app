@@ -200,7 +200,9 @@ kubectl get pods -n vault-cell
 
 **Why are there two namespaces?** They separate the client workloads from the protected vault workload. This creates the two isolated cells used in the later NetworkPolicy and Istio security steps.
 
-Expected: `namespace/cell-01 created`, `namespace/vault-cell created`, a `created` line for each object, and pods showing `Running`. The `-f` option points `kubectl apply` to the YAML directory, and `-n` selects the namespace for the pod listing.
+**Command options:** `-f` tells `kubectl apply` which YAML file or directory to use. `-n` selects the namespace for the pod listing.
+
+**Expected results:** `namespace/cell-01 created`, `namespace/vault-cell created`, a `created` line for each object, and pods showing `Running`.
 
 ### Step 2: Layer 1, default-deny NetworkPolicy
 
