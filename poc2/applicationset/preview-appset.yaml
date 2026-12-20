@@ -4,6 +4,7 @@ metadata:
   name: demo-app-pr-previews
   namespace: argocd
 spec:
+  goTemplate: true
   generators:
     - pullRequest:
         requeueAfterSeconds: 60
