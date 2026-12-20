@@ -436,7 +436,7 @@ kubectl get pods -n pr-<PR_NUMBER>
 kubectl get deployment,service -n pr-<PR_NUMBER>
 ```
 
-Replace `<PR_NUMBER>` with the number printed by the script. Keep the script running while you use the dashboard; it keeps the local port-forward open until the script exits.
+Keep the script running while you use the dashboard; it keeps the local port-forward open until the script exits.
 
 **Expected result:** The ApplicationSet discovers the open, labelled PR and creates its Argo CD Application and `pr-<number>` namespace. The preview workload becomes Ready, and `preview.sh` automatically opens the Argo CD dashboard for the selected PR. Kyverno from POC 1 continues to enforce the signed-image policy.
 
