@@ -220,22 +220,26 @@ Expected: `Installation complete`, `labeled` for each namespace, `restarted` for
 
 ### Step 4: Test and demo
 
-Step 4 has no YAML file. Run these two tests.
+Run these two tests to verify that the Istio AuthorizationPolicy blocks the unauthorized caller and allows the authorized gateway.
 
-Rogue must be blocked:
+**Test 1: Rogue service must be blocked**
 
 ```bash
 kubectl exec -n cell-01 deploy/rogue-service -- curl -s -w "\\nHTTP %{http_code}\\n" http://vault-service.vault-cell.svc.cluster.local
 ```
 
-Expected: `RBAC: access denied`, then `HTTP 403`.
+**What this command does:** `kubectl exec` runs a command inside a pod. `-n cell-01` selects the namespace, and `deploy/rogue-service` selects the rogue service's pod through its Deployment. The `--` separates kubectl options from the command being run. `curl` sends an HTTP request to the vault service's internal Kubernetes DNS address. The `-s` option hides curl's progress output, and `-w` prints the HTTP status code.
 
-Gateway must succeed:
+Expected: `RBAC: access denied`, then `HTTP 403`. Istio denies the rogue service because its identity is not allowed by the AuthorizationPolicy.
+
+**Test 2: Gateway service must be allowed**
 
 ```bash
 kubectl exec -n cell-01 deploy/gateway-service -- curl -s -w "\\nHTTP %{http_code}\\n" http://vault-service.vault-cell.svc.cluster.local
 ```
 
-Expected: `HTTP 200`.
+**What this command does:** It runs the same HTTP request from the `gateway-service` pod instead of the rogue pod. The gateway uses the authorized ServiceAccount identity, so the AuthorizationPolicy should allow its request to reach the vault service.
 
-**Demo summary:** rogue gets 403, gateway gets 200.
+Expected: `HTTP 200`. The gateway is authorized to access the vault service.
+
+**Demo summary:** rogue gets 403 (blocked), while gateway gets 200 (allowed). These tests demonstrate that the Istio AuthorizationPolicy distinguishes between an unauthorized caller and the authorized gateway identity.
