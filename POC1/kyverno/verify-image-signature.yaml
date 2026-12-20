@@ -14,8 +14,7 @@ spec:
               kinds:
                 - Pod
       verifyImages:
-        - type: SigstoreBundle
-          imageReferences:
+        - imageReferences:
             - "ghcr.io/sumanthcloudm-sudo/demo-app:poc1-*"
           failureAction: Enforce
           required: true
