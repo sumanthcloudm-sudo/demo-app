@@ -92,42 +92,9 @@ Start with `deploy/staging/deployment.yaml`, then use the remaining files in thi
 
 ## 5. Step-by-step instructions
 
-### Step 1 — Organize the Git folder structure
+### Step 1: Organize Your Git Folder Structure
 
-From your local repository folder, check out `main` and confirm the working tree is clean:
-
-```bash
-git switch main
-git pull --rebase origin main
-git status
-```
-
-The repository should contain:
-
-```text
-demo-app/
-├── deploy/
-│   └── staging/
-│       ├── deployment.yaml
-│       └── service.yaml
-├── argocd/
-│   ├── staging-application.yaml
-│   └── pr-previews.yaml
-├── poc2/
-│   └── applicationset/
-│       └── github-secret.md
-└── preview.sh
-```
-
-Review `deploy/staging/deployment.yaml`. It must use the POC 1 signed image by immutable digest (not an arbitrary unsigned image tag). For the staging acceptance test, set `replicas: 1`, commit, and push the manifest to `main`:
-
-```bash
-git add deploy/staging/deployment.yaml deploy/staging/service.yaml
-git commit -m "Add staging manifests for POC 2"
-git push origin main
-```
-
-If the manifests already exist, do not create duplicates; review and use the existing files.
+- In your GitHub test repository, create a folder `deploy/staging/` containing your simple Kubernetes `Deployment` and `Service` YAML files for the `demo-app` signed image from POC 1.
 
 ### Step 2 — Install Argo CD and set up auto-sync for staging
 
