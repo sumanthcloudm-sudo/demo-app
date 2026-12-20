@@ -1,7 +1,5 @@
 # POC 2 — GitOps with Argo CD and PR Preview Environments
 
-**Owner:** Sumanth Makkena  
-**Timeline:** 5 working days; demo on Day 5  
 **Repository:** https://github.com/sumanthcloudm-sudo/demo-app
 
 ## 1. What is this POC?
