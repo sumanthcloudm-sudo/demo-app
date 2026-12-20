@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "POC1/**"
+      - ".github/workflows/poc1-trigger.yml"
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +18,6 @@ permissions:
 
 jobs:
   build-sign-verify:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
