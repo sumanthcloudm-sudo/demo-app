@@ -5,7 +5,9 @@ on:
     branches:
       - main
     paths:
-      - "POC1/**"
+      - "Dockerfile"
+      - "pom.xml"
+      - "src/**"
       - ".github/workflows/poc1-trigger.yml"
   workflow_dispatch:
 
@@ -23,8 +25,6 @@ jobs:
       contents: read
       packages: write
       id-token: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
 
     steps:
       - name: Checkout source code
@@ -49,8 +49,8 @@ jobs:
         id: build
         uses: docker/build-push-action@v6
         with:
-          context: ./POC1
-          file: ./POC1/Dockerfile
+          context: .
+          file: ./Dockerfile
           push: true
           tags: |
             ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
