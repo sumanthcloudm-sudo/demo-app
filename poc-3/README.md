@@ -228,7 +228,22 @@ Run these two tests to verify that the Istio AuthorizationPolicy blocks the unau
 kubectl exec -n cell-01 deploy/rogue-service -- curl -s -w "\\nHTTP %{http_code}\\n" http://vault-service.vault-cell.svc.cluster.local
 ```
 
-**What this command does:** `kubectl exec` runs a command inside a pod. `-n cell-01` selects the namespace, and `deploy/rogue-service` selects the rogue service's pod through its Deployment. The `--` separates kubectl options from the command being run. `curl` sends an HTTP request to the vault service's internal Kubernetes DNS address. The `-s` option hides curl's progress output, and `-w` prints the HTTP status code.
+**Command explained one part at a time:**
+
+| Part | What it means |
+|---|---|
+| `kubectl` | Runs the Kubernetes command-line tool. |
+| `exec` | Runs a command inside a running container in a pod. |
+| `-n cell-01` | Selects the `cell-01` namespace. |
+| `deploy/rogue-service` | Tells kubectl to find a pod belonging to the `rogue-service` Deployment. |
+| `--` | Marks the end of kubectl options. Everything after it is the command to run inside the container. |
+| `curl` | Sends an HTTP request to the vault service. |
+| `-s` | Runs curl silently, hiding its progress meter. |
+| `-w` | Tells curl to print additional output after the response. |
+| `"\\nHTTP %{http_code}\\n"` | Prints a newline, the text `HTTP`, the returned HTTP status code, and another newline. `%{http_code}` is replaced by the actual status code. |
+| `http://vault-service.vault-cell.svc.cluster.local` | The vault service's internal Kubernetes DNS address: service name `vault-service`, namespace `vault-cell`, and cluster DNS domain. |
+
+**Overall:** This command sends a request from the rogue-service pod to the vault service and prints the response status. The expected result is `RBAC: access denied` and `HTTP 403`, showing that Istio's AuthorizationPolicy blocks the rogue service.
 
 Expected: `RBAC: access denied`, then `HTTP 403`. Istio denies the rogue service because its identity is not allowed by the AuthorizationPolicy.
 
