@@ -325,7 +325,6 @@ read -s -p "GitHub token: " GHCR_TOKEN; echo
 
 ```bash
 echo "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
-unset GHCR_TOKEN
 ```
 
 **Push the unsigned image:**
