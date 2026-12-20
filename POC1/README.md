@@ -363,8 +363,6 @@ docker pull ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
 
 **Expected:** the image downloads and prints a `Digest: sha256:...` line.
 
-**Note on paths:** the workflow only runs when files under `POC1/` change. A push that touches only the workflow file will not start a build, so use the manual Run workflow button in that case.
-
 ### Step 2: Create the kind cluster
 
 ```bash
