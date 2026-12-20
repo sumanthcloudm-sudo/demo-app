@@ -363,18 +363,6 @@ docker pull ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
 
 **Expected:** the image downloads and prints a `Digest: sha256:...` line.
 
-### Step 3: Create the kind cluster
-
-```bash
-kind create cluster --name poc1
-```
-
-**What it does:** creates a local Kubernetes cluster named `poc1` inside Docker and points kubectl at it.
-
-**Expected:** a message that the cluster is ready.
-
-**If it already exists:** the cluster from an earlier attempt can be reused. Check with `kind get clusters`.
-
 ### Step 4: Install Kyverno
 
 ```bash
