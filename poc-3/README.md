@@ -189,6 +189,21 @@ kubectl apply -f poc-3/step-3-istio-security/istio/authorization-policy.yaml
 kubectl get peerauthentication,authorizationpolicy -A
 ```
 
+**What each command does:**
+
+| Command | Purpose |
+|---|---|
+| `istioctl install --set profile=minimal -y` | Installs the Istio service mesh in the Kubernetes cluster using the minimal profile. |
+| `kubectl label namespace cell-01 istio-injection=enabled` | Enables automatic Istio sidecar injection for newly created pods in `cell-01`. |
+| `kubectl label namespace vault-cell istio-injection=enabled` | Enables automatic Istio sidecar injection for newly created pods in `vault-cell`. |
+| `kubectl rollout restart deploy -n cell-01` | Restarts deployments in `cell-01` so their pods are recreated with Istio sidecars. |
+| `kubectl rollout restart deploy -n vault-cell` | Restarts deployments in `vault-cell` so their pods are recreated with Istio sidecars. |
+| `kubectl apply -f poc-3/step-3-istio-security/istio/peer-authentication.yaml` | Applies the PeerAuthentication policy, which requires STRICT mTLS in `vault-cell`. |
+| `kubectl apply -f poc-3/step-3-istio-security/istio/authorization-policy.yaml` | Applies the AuthorizationPolicy that permits the gateway identity to access `vault-service`. |
+| `kubectl get peerauthentication,authorizationpolicy -A` | Lists PeerAuthentication and AuthorizationPolicy resources across all namespaces to verify they were created. |
+
+**Why are the namespace labels and restarts needed?** The labels enable sidecar injection for newly created pods. Restarting the existing deployments recreates their pods so Istio can inject the Envoy sidecar. Each injected application pod should then show `2/2` in the READY column: one application container and one Istio sidecar.
+
 Expected: `Installation complete`, `labeled` for each namespace, `restarted` for each deployment, and both policies created. After the restart, each application pod shows `2/2` in the READY column.
 
 ### Step 4: Test and demo
