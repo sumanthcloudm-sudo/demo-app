@@ -57,264 +57,232 @@ Everything runs on your laptop. No cloud account is needed.
 
 ---
 
-## Install Each Tool
+## Install Each Tool (Beginner-Friendly)
 
-Install the tools in the following order. Run each command separately and wait for it to finish before moving to the next command.
+Follow this section from top to bottom. Choose the instructions for your computer. **Do not mix Windows PowerShell commands with Ubuntu commands.** If you use Windows with WSL2, open the **Ubuntu** app and run the Linux commands there.
 
-**Important:** The Ubuntu and Windows instructions below are for an Ubuntu terminal or Ubuntu on WSL2. They are not PowerShell commands. The Linux download links in this guide are for AMD64 (x86-64) computers. ARM64 computers need ARM64 binaries.
+### Before you start
 
-### 1. Docker
+You need:
+- An internet connection and an account with administrator access.
+- On Windows: Windows 10/11, WSL2, and an Ubuntu distribution. This guide installs Docker Engine **inside Ubuntu on WSL2**; Docker Desktop is not required.
+- On Ubuntu Linux: a supported 64-bit Ubuntu installation.
+- On Mac: macOS and Homebrew.
 
-Docker is required by kind to create and run the local Kubernetes cluster.
+**Windows WSL2 note:** Docker Engine inside WSL2 needs systemd enabled. Open Ubuntu and check:
 
-- **Ubuntu (native Linux):**
+```bash
+ps -p 1 -o comm=
+```
 
-  Download the Docker installation script:
+If the output is `systemd`, continue to Step 1. If it is not, enable systemd:
 
+1. In Ubuntu, open the WSL configuration file:
+   ```bash
+   sudo nano /etc/wsl.conf
+   ```
+2. Add these lines (if the file already has a `[boot]` section, add `systemd=true` under that section instead of creating a second one):
+   ```ini
+   [boot]
+   systemd=true
+   ```
+3. Save in nano: press **Ctrl+O**, Enter, then **Ctrl+X**.
+4. Open **PowerShell** (not Ubuntu) and run:
+   ```powershell
+   wsl --shutdown
+   ```
+5. Reopen Ubuntu and check again with `ps -p 1 -o comm=`.
+
+### 1. Git (install this first)
+
+Git downloads the project files from GitHub.
+
+- **Ubuntu / Windows WSL2 (run in Ubuntu):**
   ```bash
-  curl -fsSL https://get.docker.com -o get-docker.sh
+  sudo apt-get update
+  sudo apt-get install -y git
+  git --version
+  ```
+- **Mac:**
+  ```bash
+  brew install git
+  git --version
   ```
 
-  Run the installer:
+**Success check:** the last command prints a Git version number.
+
+### 2. Docker Engine
+
+Docker builds and runs containers. kind uses Docker to create the local Kubernetes cluster.
+
+- **Ubuntu Linux / Windows WSL2 (run every command in the Ubuntu terminal):**
+
+  Install the packages needed to add Docker's official package repository:
 
   ```bash
-  sudo sh get-docker.sh
+  sudo apt-get update
+  sudo apt-get install -y ca-certificates curl
   ```
 
-  Add your Linux user to the Docker group:
+  Add Docker's official signing key:
 
   ```bash
-  sudo usermod -aG docker $USER
+  sudo install -m 0755 -d /etc/apt/keyrings
+  sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  sudo chmod a+r /etc/apt/keyrings/docker.asc
   ```
 
-  Log out and log back in for the group change to take effect. Then verify:
+  Add the official Docker repository to Ubuntu's package manager:
 
   ```bash
-  docker --version
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
   ```
 
-  Test that Docker can start a container:
+  Install Docker Engine and its command-line tools:
 
   ```bash
-  docker run hello-world
+  sudo apt-get update
+  sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
   ```
 
-  If Docker does not start automatically on your Ubuntu installation, start the service:
+  Start Docker now and automatically when Ubuntu starts:
 
   ```bash
   sudo systemctl enable --now docker
   ```
 
-- **Windows (WSL2):**
+  Allow your Linux user to run Docker commands without typing `sudo`:
 
-  Install and start Docker Desktop for Windows. In Docker Desktop, open **Settings → Resources → WSL Integration** and enable integration for your Ubuntu distribution. Restart the Ubuntu terminal, then verify:
+  ```bash
+  sudo usermod -aG docker "$USER"
+  newgrp docker
+  ```
+
+  Verify the installation and test that Docker can run a container:
 
   ```bash
   docker --version
-  ```
-
-  Test the connection:
-
-  ```bash
   docker run hello-world
   ```
 
-  Do not run the native Ubuntu Docker Engine installation commands above if Docker Desktop is already providing Docker inside WSL2.
+  **Success check:** `hello-world` prints a message saying that your installation appears to be working.
+
+  **If you get a permission error:** close the Ubuntu terminal, reopen it, and run `docker run hello-world` again. On WSL2, confirm systemd is enabled as described above.
 
 - **Mac:**
 
-  Install Docker Desktop:
+  Install Docker Desktop with Homebrew:
 
   ```bash
   brew install --cask docker
   ```
 
-  Open Docker from Applications and wait until it has started. Then verify:
+  Open **Docker** from Applications and wait until it has started. Then run:
 
   ```bash
   docker --version
-  ```
-
-  Test the connection:
-
-  ```bash
   docker run hello-world
   ```
 
-### 2. kind
+  **Success check:** the hello-world container prints its success message.
 
-kind creates a local Kubernetes cluster using Docker.
+### 3. kind
 
-- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+kind (Kubernetes IN Docker) creates a local Kubernetes cluster using Docker.
 
-  Download kind:
-
+- **Ubuntu / Windows WSL2 (Ubuntu terminal, AMD64):**
   ```bash
   curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
-  ```
-
-  Install kind:
-
-  ```bash
   sudo install -o root -g root -m 0755 kind /usr/local/bin/kind
-  ```
-
-  Verify:
-
-  ```bash
+  rm -f ./kind
   kind version
   ```
-
 - **Mac:**
-
   ```bash
   brew install kind
-  ```
-
-  Verify:
-
-  ```bash
   kind version
   ```
 
-### 3. kubectl
+**Success check:** `kind version` prints the installed kind version.
 
-kubectl is the command-line tool used to manage the Kubernetes cluster.
+### 4. kubectl
 
-- **Ubuntu / Windows (WSL2 Ubuntu terminal, AMD64):**
+kubectl is the command-line tool used to communicate with Kubernetes.
 
-  Download kubectl:
-
+- **Ubuntu / Windows WSL2 (Ubuntu terminal, AMD64):**
   ```bash
   curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
-  ```
-
-  Install kubectl:
-
-  ```bash
   sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
-  ```
-
-  Verify:
-
-  ```bash
+  rm -f ./kubectl
   kubectl version --client
   ```
-
 - **Mac:**
-
   ```bash
   brew install kubectl
-  ```
-
-  Verify:
-
-  ```bash
   kubectl version --client
   ```
 
-### 4. Helm
+**Success check:** kubectl prints its client version.
 
-Helm is a Kubernetes package manager. We use it in a later step to install Kyverno. Installing Helm does not install Kyverno.
+### 5. Helm
 
-- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+Helm is a Kubernetes package manager. We use it later to install Kyverno. **Installing Helm does not install Kyverno.**
 
-  Download and run the official Helm installer:
-
+- **Ubuntu / Windows WSL2 (Ubuntu terminal):**
   ```bash
   curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-  ```
-
-  Verify:
-
-  ```bash
   helm version
   ```
-
 - **Mac:**
-
   ```bash
   brew install helm
-  ```
-
-  Verify:
-
-  ```bash
   helm version
   ```
 
-### 5. Cosign
+**Success check:** Helm prints its version.
 
-Cosign is used by GitHub Actions to sign the container image and verify its signature.
+### 6. Cosign
 
-- **Ubuntu / Windows (WSL2 Ubuntu terminal, AMD64):**
+Cosign verifies and signs container images. GitHub Actions uses it to sign the image created by the workflow.
 
-  Download Cosign:
-
+- **Ubuntu / Windows WSL2 (Ubuntu terminal, AMD64):**
   ```bash
   curl -LO https://github.com/sigstore/cosign/releases/latest/download/cosign-linux-amd64
-  ```
-
-  Install Cosign:
-
-  ```bash
   sudo install -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
-  ```
-
-  Verify:
-
-  ```bash
+  rm -f ./cosign-linux-amd64
   cosign version
   ```
-
 - **Mac:**
-
   ```bash
   brew install cosign
-  ```
-
-  Verify:
-
-  ```bash
   cosign version
   ```
 
-### 6. Git
+**Success check:** Cosign prints its version.
 
-Git is used to download and manage the project repository.
+### 7. Final installation check
 
-- **Ubuntu / Windows (WSL2 Ubuntu terminal):**
+Run these commands in Ubuntu (or the Mac Terminal). Each should print version information:
 
-  Update the package list:
+```bash
+git --version
+docker --version
+kind version
+kubectl version --client
+helm version
+cosign version
+```
 
-  ```bash
-  sudo apt-get update
-  ```
+Finally, make sure Docker is working:
 
-  Install Git:
+```bash
+docker run hello-world
+```
 
-  ```bash
-  sudo apt-get install -y git
-  ```
+If all commands succeed, the required tools are installed. Continue to **Steps 1 to 5: Files and Commands** below.
 
-  Verify:
-
-  ```bash
-  git --version
-  ```
-
-- **Mac:**
-
-  ```bash
-  brew install git
-  ```
-
-  Verify:
-
-  ```bash
-  git --version
-  ```
-
+**Important:** The Linux download commands above are for AMD64 (x86-64). ARM64 computers need ARM64 binaries. On Windows WSL2, all commands in this section belong in the Ubuntu terminal except the single `wsl --shutdown` command, which belongs in PowerShell.
+ 
 ---
 
 ## Check Each Version
