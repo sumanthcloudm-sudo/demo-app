@@ -187,7 +187,17 @@ Start with `deploy/staging/deployment.yaml`, then use the remaining files in thi
 
 - In your GitHub test repository, create a folder `deploy/staging/` containing your simple Kubernetes `Deployment` and `Service` YAML files for the `demo-app` signed image from POC 1.
 
-### Step 2 — Install Argo CD and set up auto-sync for staging
+### Step 2 — Install Argo CD inside the existing kind cluster and set up staging auto-sync
+
+**Understand where Argo CD runs**
+
+Argo CD is not another application installed beside kind on your laptop. **kind is the local Kubernetes cluster, and Argo CD is installed inside that cluster**, in its own `argocd` namespace. It runs alongside the application workloads and watches GitHub for changes.
+
+- **kind:** creates and runs the local Kubernetes cluster.
+- **Argo CD:** runs inside the kind cluster and pulls deployment configuration from Git, then synchronizes the cluster.
+- **Kyverno:** the POC 1 policy tool also runs inside the cluster and continues enforcing the signed-image policy.
+
+The commands below install Argo CD into the existing `kind-signing-demo` cluster. They do not install a separate Argo CD application on your laptop.
 
 **Step 1: Select the existing POC 1 cluster**
 
