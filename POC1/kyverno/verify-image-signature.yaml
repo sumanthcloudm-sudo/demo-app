@@ -16,7 +16,7 @@ spec:
       verifyImages:
         - type: SigstoreBundle
           imageReferences:
-            - "ghcr.io/sumanthcloudm-sudo/demo-app:poc1-*"
+            - "ghcr.io/sumanthcloudm-sudo/demo-app:*"
           failureAction: Enforce
           required: true
           mutateDigest: true
