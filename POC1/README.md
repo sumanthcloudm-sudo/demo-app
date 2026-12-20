@@ -302,7 +302,41 @@ If a command says "command not found," the tool may not be installed or may not 
 
 Run these from the root of the `demo-app` repository.
 
-### Step 1: Build, sign, and push through GitHub Actions
+### Step 1: Build and push the unsigned image from your laptop
+
+The assignment requires an image pushed directly from your laptop without the GitHub Actions signing process. This is the image Kyverno must block in Test 1.
+
+**Build the Java application image** from the repository root:
+
+```bash
+docker build -t ghcr.io/sumanthcloudm-sudo/demo-app:unsigned -f ./POC1/Dockerfile ./POC1
+```
+
+**Log in to GitHub Container Registry (GHCR):**
+
+1. Create a GitHub Personal Access Token (classic) with the `write:packages` permission. Keep the token private; do not paste it into this README or commit it to Git.
+2. In your Ubuntu / WSL2 terminal, enter your token into a shell variable:
+
+```bash
+read -s -p "GitHub token: " GHCR_TOKEN; echo
+```
+
+3. Log in to GHCR. Replace `YOUR_GITHUB_USERNAME` with your GitHub username:
+
+```bash
+echo "$GHCR_TOKEN" | docker login ghcr.io -u YOUR_GITHUB_USERNAME --password-stdin
+unset GHCR_TOKEN
+```
+
+**Push the unsigned image:**
+
+```bash
+docker push ghcr.io/sumanthcloudm-sudo/demo-app:unsigned
+```
+
+**Expected:** Docker pushes the image and prints its digest. This image is deliberately unsigned; do not sign it.
+
+### Step 2: Build, sign, and push through GitHub Actions
 
 **Open this file first:**
 
