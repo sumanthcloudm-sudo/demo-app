@@ -2,21 +2,29 @@
 
 ## Goal
 
-Show that Kyverno rejects an unsigned Java container and admits the same application when its image digest is signed by the approved GitHub Actions workflow using Cosign keyless signing (GitHub OIDC).
+Demonstrate that Kyverno blocks an unsigned Java container image and admits an image signed by the approved GitHub Actions workflow using Cosign keyless signing (GitHub OIDC).
 
-This POC is isolated under `POC1/`. It does not edit the existing Java app, POC 2 files, POC 3 files, existing workflow, policy, or deployment manifests.
+POC1 is kept separate from the existing application and POC2/POC3 files.
 
-## POC1 files
+## POC1 project structure
 
-- `app/src/main/java/com/demo/DemoApp.java` — standalone Java Hello World HTTP app.
-- `Dockerfile` — builds and runs the Java 21 application.
-- `kyverno/verify-image-signature.yaml` — Enforce policy trusting only the POC1 workflow identity and POC1 test tags.
-- `k8s/test-deployment.yaml` — sample deployment using the POC1 signed tag.
-- `.github/workflows/poc1-build-and-sign.yml` — separate workflow in the repository's standard Actions directory.
+```text
+POC1/
+├── src/main/java/com/demo/Main.java
+├── pom.xml
+├── Dockerfile
+├── kyverno/verify-image-signature.yaml
+└── README.md
+```
+
+The GitHub Actions workflow is stored at the repository-required location:
+`.github/workflows/poc1-build-and-sign.yml`. GitHub only automatically runs workflows from this root `.github/workflows/` directory.
 
 ## Prerequisites
 
-Install and start Docker, Git, kind, kubectl, Helm, and Cosign. The commands below use Bash (Git Bash, Linux, or WSL2). Check:
+Install and start Docker, Git, kind, kubectl, and Helm. Java 21 and Maven are needed only if you want to build the application outside Docker. The Dockerfile uses Maven and Java 21 in its build stage.
+
+Check your tools:
 
 ```bash
 docker version
@@ -24,7 +32,6 @@ git --version
 kind version
 kubectl version --client
 helm version
-cosign version
 ```
 
 ## 1. Clone the repository
@@ -36,7 +43,7 @@ cd demo-app
 
 ## 2. Build and push an unsigned image (Test 1)
 
-Build from the POC1 folder:
+Build the POC1 Java application from its Maven project:
 
 ```bash
 docker build -f POC1/Dockerfile -t ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned POC1
@@ -55,13 +62,13 @@ docker push ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned
 
 Do not save the token in this repository. The GHCR package must be pullable by the kind cluster (make it public for this local demo, or configure image pull credentials).
 
-## 3. Run the POC1 GitHub Actions workflow (signed image)
+## 3. Build and sign the official image with GitHub Actions
 
-The separate workflow is `.github/workflows/poc1-build-and-sign.yml`.
+The workflow is `.github/workflows/poc1-build-and-sign.yml`.
 
-Push the POC1 files to `main`, or open GitHub → Actions → **POC1 - Build and Sign Java Image** → **Run workflow**. Wait for every step to pass.
+Push the POC1 changes to `main`, or open GitHub → Actions → **POC1 - Build and Sign Java Image** → **Run workflow**. Wait for the workflow to complete successfully.
 
-The workflow builds `POC1/Dockerfile`, pushes `ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed`, signs the immutable image digest using GitHub OIDC, and verifies the certificate identity. No long-lived signing key or signing password is stored.
+It builds the image from `POC1/Dockerfile`, pushes `ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed`, signs the immutable image digest with Cosign using GitHub OIDC, and verifies the workflow identity. No long-lived signing key is stored.
 
 ## 4. Create a local Kubernetes cluster
 
@@ -81,27 +88,26 @@ kubectl wait --for=condition=Available deployment --all -n kyverno --timeout=180
 kubectl get pods -n kyverno
 ```
 
-## 6. Apply the POC1 admission policy
+## 6. Apply the POC1 signature policy
 
 ```bash
 kubectl apply -f POC1/kyverno/verify-image-signature.yaml
 kubectl get clusterpolicy poc1-verify-demo-app-signature
-kubectl describe clusterpolicy poc1-verify-demo-app-signature
 ```
 
-The policy is in Enforce mode. It applies to POC1 image tags beginning with `poc1-` and trusts the keyless signature only when the certificate issuer and workflow identity match the POC1 GitHub Actions workflow on `main`.
+The policy is in Enforce mode. It applies only to POC1 image tags beginning with `poc1-` and trusts signatures from the specified POC1 GitHub Actions workflow identity.
 
-## 7. Test 1 — unsigned image is rejected
+## 7. Test 1 — unsigned image must be blocked
 
 ```bash
 kubectl run poc1-test-unsigned --image=ghcr.io/sumanthcloudm-sudo/demo-app:poc1-unsigned
 ```
 
-Expected: the Kubernetes API rejects Pod creation with a Kyverno image-verification error because this tag has no trusted signature.
+Expected result: Kubernetes rejects Pod creation with a Kyverno image-verification error because the unsigned image has no trusted signature.
 
-## 8. Test 2 — signed image is admitted
+## 8. Test 2 — signed image must be admitted
 
-First confirm the GitHub Actions workflow completed successfully. Then run:
+First confirm that the GitHub Actions workflow completed successfully. Then run:
 
 ```bash
 kubectl run poc1-test-signed --image=ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed
@@ -110,14 +116,14 @@ kubectl wait --for=condition=Ready pod/poc1-test-signed --timeout=180s
 kubectl logs poc1-test-signed
 ```
 
-Expected: Kyverno admits the Pod because the signed tag resolves to an image digest with a valid signature from the trusted POC1 workflow. The container should become Ready and its logs should show the Java app startup message.
+Expected result: Kyverno admits the Pod because the image has a valid signature from the trusted workflow. The container should become Ready and its logs should show the Java application startup message.
 
-If the Pod is admitted but cannot start, check registry visibility and run `kubectl describe pod poc1-test-signed`. Admission and pulling an image are separate operations.
+If admission succeeds but the Pod cannot start, check registry visibility and run `kubectl describe pod poc1-test-signed`. Admission and pulling an image are separate operations.
 
 ## 9. Demo evidence
 
 Capture:
-1. Successful **POC1 - Build and Sign Java Image** workflow run.
+1. The successful **POC1 - Build and Sign Java Image** workflow run.
 2. Test 1 showing the unsigned image rejected.
 3. Test 2 showing the signed image admitted and the Pod Ready.
 
