@@ -35,40 +35,138 @@ Everything runs on your laptop. No AWS, EKS, paid cloud, real databases, custom 
 - **Finalizer:** Allows Argo CD to delete resources managed by an Application when that Application is deleted.
 - **`CreateNamespace=true`:** Argo CD creates the destination namespace if it does not exist.
 
-## 3. Software to install and check
+## 3. Install software and check versions
 
-Install/check these tools one by one:
+Install or verify the tools below one by one, in this order. POC 2 reuses the kind cluster from POC 1, so do not create another cluster. If a tool is already installed, run its check command and move to the next tool.
 
-| Tool | Purpose | Check command |
-|---|---|---|
-| Git | Clone and manage the repository | `git --version` |
-| Docker Desktop with WSL integration (Windows), or Docker Engine | Runs the local kind cluster | `docker --version` |
-| kind | Creates/runs local Kubernetes | `kind version` |
-| kubectl | Communicates with Kubernetes | `kubectl version --client` |
-| GitHub CLI | Used by `preview.sh` to find preview PRs | `gh --version` |
+Run Linux commands in Ubuntu or the Ubuntu terminal in WSL2. On Windows, Docker Desktop with WSL2 integration enabled is also supported.
 
-Log in to GitHub CLI before using the script:
+### 1. Git
 
+Git is used to clone and manage the repository.
+
+- **Ubuntu / Windows WSL2:**
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y git
+  git --version
+  ```
+- **macOS:**
+  ```bash
+  brew install git
+  git --version
+  ```
+
+**Check:** `git --version`. Confirm that Git prints its installed version.
+
+### 2. Docker
+
+Docker runs the containers used by the existing local kind cluster.
+
+- **Ubuntu / Windows WSL2 using Docker Engine:**
+  ```bash
+  curl -fsSL https://get.docker.com | sudo sh
+  sudo usermod -aG docker $USER
+  ```
+  Log out and back in, or restart the WSL2 session, so the group change takes effect. Then start Docker:
+  ```bash
+  sudo systemctl enable --now docker
+  ```
+- **Windows using Docker Desktop:** Install Docker Desktop for Windows, start it, and enable WSL2 integration for your Ubuntu distribution in Docker Desktop settings.
+- **macOS:** Install Docker Desktop:
+  ```bash
+  brew install --cask docker
+  ```
+  Open Docker from Applications and wait until it has started.
+
+**Check:** Run both commands:
 ```bash
+docker --version
+docker info
+```
+The first prints the Docker version. The second confirms that the Docker engine is running. If it cannot connect to the daemon, start Docker before continuing.
+
+### 3. kind
+
+kind creates and manages the local Kubernetes cluster. POC 2 uses the cluster created for POC 1.
+
+- **Ubuntu / Windows WSL2:**
+  ```bash
+  curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
+  sudo install -o root -g root -m 0755 kind /usr/local/bin/kind
+  ```
+- **macOS:**
+  ```bash
+  brew install kind
+  ```
+
+**Check:**
+```bash
+kind version
+kind get clusters
+```
+Confirm that kind prints its version and that the existing POC 1 cluster, `signing-demo`, is listed.
+
+### 4. kubectl
+
+kubectl communicates with the Kubernetes cluster.
+
+- **Ubuntu / Windows WSL2:**
+  ```bash
+  curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
+  sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+  ```
+- **macOS:**
+  ```bash
+  brew install kubectl
+  ```
+
+**Check:**
+```bash
+kubectl version --client
+kubectl config current-context
+kubectl get nodes
+```
+The current context must be `kind-signing-demo`, and the node should be Ready. If needed, select the POC 1 context:
+```bash
+kubectl config use-context kind-signing-demo
+```
+
+### 5. GitHub CLI
+
+GitHub CLI is used by `preview.sh` to find open pull requests with the `preview` label.
+
+- **Ubuntu / Windows WSL2:** Install GitHub CLI using its official apt repository:
+  ```bash
+  (type -p wget >/dev/null || sudo apt-get install -y wget) \
+    && sudo mkdir -p -m 755 /etc/apt/keyrings \
+    && wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null \
+    && sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+    | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
+    && sudo apt-get update \
+    && sudo apt-get install -y gh
+  ```
+- **macOS:**
+  ```bash
+  brew install gh
+  ```
+
+**Check and sign in:**
+```bash
+gh --version
 gh auth login
 gh auth status
 ```
+Complete the sign-in prompts. `gh auth status` should confirm that you are logged in. The GitHub CLI login is needed for the local `preview.sh` helper; it is separate from the read-only GitHub token that the Argo CD ApplicationSet uses to discover pull requests.
 
-Argo CD is installed inside the Kubernetes cluster, not as a laptop application. Check it later with:
+### Argo CD
 
+Do not install Argo CD as a separate laptop application. It is installed inside the existing Kubernetes cluster in Step 2. After installation, check it with:
 ```bash
 kubectl get pods -n argocd
 ```
-
-Confirm the POC 1 cluster is running and select its context:
-
-```bash
-kubectl config use-context kind-signing-demo
-kubectl get nodes
-kubectl get namespace argocd
-```
-
-The current context must be `kind-signing-demo`. POC 2 reuses this cluster; do not create a second kind cluster.
 
 ## 4. Files and folders, in the order you use them
 
