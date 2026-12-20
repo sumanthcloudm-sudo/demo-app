@@ -10,8 +10,6 @@ The YAML files for each step are in these folders:
 - Step 2: `poc-3/step-2-network-policy/network-policies`
 - Step 3: `poc-3/step-3-istio-security/istio`
 
-Dec 20, 2026 · @sumy
-
 ## What POC 3 Is
 
 In AccIDion, customer tenants and sensitive services, such as the password vault, sit in separate isolated areas called cells. By default, no traffic passes between cells unless it is explicitly allowed. This POC builds a small local version of that rule.
