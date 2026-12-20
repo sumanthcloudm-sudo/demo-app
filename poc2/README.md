@@ -397,23 +397,38 @@ The ApplicationSet checks GitHub every 60 seconds for open PRs with the exact `p
 
 #### Test 1 — Create a preview
 
-1. Switch to the `main` branch and pull the latest changes.
-2. Create a new branch that differs from `main`, make a small change, and push the branch.
-3. Open a Pull Request against `main`.
-4. Add the exact GitHub label `preview` to the PR.
-5. From the local `demo-app` repository folder on `main`, run:
+**A. Create a Pull Request on GitHub**
 
-```bash
-./preview.sh
-```
+1. In your GitHub repository, create a new branch from `main`. You can use any branch name, for example `feature/my-preview-test`.
+2. Make a small change in that branch and push it to GitHub.
+3. Open a Pull Request from your new branch **into `main`**. You can create the PR using the GitHub website or your usual Git workflow.
+4. On the PR page, add the exact label **`preview`**. The branch name does not need to contain the word `preview`; the label is what the ApplicationSet checks.
+5. Leave the PR open. The ApplicationSet checks GitHub approximately every 60 seconds and creates a preview Application for each open PR carrying that label.
 
-The script finds open PRs with the `preview` label, selects the newest one by default, waits for its preview Application and namespace, waits for the expected Deployment/pods, and opens the Argo CD dashboard. You can pass a specific open preview PR number as an argument:
+**B. Run the preview script from IntelliJ IDEA**
 
-```bash
-./preview.sh <PR_NUMBER>
-```
+1. Open the local `demo-app` project in IntelliJ IDEA.
+2. Open the IntelliJ **Terminal** tab. Use a Bash terminal (for example, Ubuntu/WSL2 or Git Bash) and make sure the terminal is in the root folder of the `demo-app` repository.
+3. Switch to the `main` branch before running the script. The script checks this and pulls the latest `main`:
+   
+   ```bash
+   git switch main
+   git pull --rebase --autostash origin main
+   ```
 
-In the dashboard, confirm that `demo-app-pr-<number>` is Synced and Healthy. Confirm the preview pods are Ready:
+4. Run the script:
+
+   ```bash
+   ./preview.sh
+   ```
+
+You do **not** need to type the PR number. The script automatically finds the open PRs with the `preview` label, selects the one with the highest PR number by default, and uses that PR number to identify the preview Application and namespace. It then waits for the preview environment and its pods to become ready, starts a local port-forward to Argo CD, and automatically opens the dashboard page for the selected PR in your browser.
+
+For example, if the selected PR is number `42`, the script opens the Argo CD page for `demo-app-pr-42`, and the workload runs in namespace `pr-42`. Your actual PR number will be detected automatically.
+
+**C. Verify the preview**
+
+When the dashboard opens, confirm that the selected Application is **Synced** and **Healthy**. The script also displays the Kubernetes resources in the IntelliJ Terminal. You can check them again using the actual PR number:
 
 ```bash
 kubectl get application demo-app-pr-<PR_NUMBER> -n argocd
@@ -421,10 +436,11 @@ kubectl get pods -n pr-<PR_NUMBER>
 kubectl get deployment,service -n pr-<PR_NUMBER>
 ```
 
-Replace `<PR_NUMBER>` with the actual PR number.
+Replace `<PR_NUMBER>` with the number printed by the script. Keep the script running while you use the dashboard; it keeps the local port-forward open until the script exits.
 
-**Expected result:** Argo CD creates the PR Application and its `pr-<number>` namespace, synchronizes the sample app, and the pod becomes Ready. Kyverno from POC 1 continues to enforce the signed-image policy.
+**Expected result:** The ApplicationSet discovers the open, labelled PR and creates its Argo CD Application and `pr-<number>` namespace. The preview workload becomes Ready, and `preview.sh` automatically opens the Argo CD dashboard for the selected PR. Kyverno from POC 1 continues to enforce the signed-image policy.
 
+**Important:** Run `./preview.sh` from the `main` branch, not from the PR feature branch. The script requires GitHub CLI to be authenticated (`gh auth login`) and uses the highest-numbered open PR with the `preview` label if more than one matches.
 #### Test 2 — Automatic cleanup
 
 1. Close the Pull Request on GitHub without merging it.
