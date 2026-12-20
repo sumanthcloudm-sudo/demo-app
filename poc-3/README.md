@@ -189,7 +189,7 @@ kubectl apply -f poc-3/step-3-istio-security/istio/authorization-policy.yaml
 kubectl get peerauthentication,authorizationpolicy -A
 ```
 
-Expected: `Installation complete`, `labeled` for each namespace, `restarted` for each deployment, and both policies created. After the restart, each pod shows `2/2`.
+Expected: `Installation complete`, `labeled` for each namespace, `restarted` for each deployment, and both policies created. After the restart, each application pod shows `2/2` in the READY column.
 
 ### Step 4: Test and demo
 
