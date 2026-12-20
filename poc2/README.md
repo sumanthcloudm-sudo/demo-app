@@ -315,10 +315,12 @@ kubectl get namespace argocd
 
 read -s -p "GitHub read-only PAT: " GITHUB_TOKEN
 echo
+
 kubectl create secret generic github-token \
   --namespace argocd \
   --from-literal=token="$GITHUB_TOKEN" \
   --dry-run=client -o yaml | kubectl apply -f -
+
 unset GITHUB_TOKEN
 
 kubectl get secret github-token -n argocd
