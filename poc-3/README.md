@@ -60,60 +60,98 @@ Also needed: about 8 GB of free RAM, 20 GB of free disk space, and an internet c
 
 ## Install Each Tool
 
-One command per tool, in this order. Pick the line for your OS. Each tool is listed with its purpose.
+Install the tools in the order shown below. Choose the instructions for your operating system. Run each command separately in your terminal and wait for it to finish before running the next command.
 
 ### 1. Docker
 
-Docker runs the containers that make up the cluster.
+Docker runs the containers that make up the Kubernetes cluster.
 
-- **Ubuntu:** `curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER`. This installs Docker and starts it. Log out and back in afterwards.
-- **Mac:** `brew install --cask docker`, then open Docker from Applications once.
-- **Windows (in Ubuntu terminal):** `curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker $USER`. Log out and back in afterwards.
+- **Ubuntu:** Run:
+  ```bash
+  curl -fsSL https://get.docker.com | sudo sh
+  sudo usermod -aG docker $USER
+  ```
+  The first command installs Docker. The second adds your user to the Docker group. Log out and back in (or restart your WSL2 session) before continuing.
+
+- **Mac:** Install Docker Desktop:
+  ```bash
+  brew install --cask docker
+  ```
+  Then open Docker from Applications and wait until Docker has started.
+
+- **Windows:** Open your Ubuntu/WSL2 terminal and follow the Ubuntu commands above. Alternatively, use Docker Desktop with WSL2 integration enabled.
 
 ### 2. kind
 
 kind creates the Kubernetes cluster inside Docker.
 
-- **Ubuntu and Windows (in Ubuntu terminal):** `[ $(uname -m) = x86_64 ] && curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64 && sudo install -o root -g root -m 0755 kind /usr/local/bin/kind`
-- **Mac:** `brew install kind`
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run each command separately:
+  ```bash
+  curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
+  sudo install -o root -g root -m 0755 kind /usr/local/bin/kind
+  ```
+  These commands download the kind binary and install it in `/usr/local/bin`.
+
+- **Mac:** Run:
+  ```bash
+  brew install kind
+  ```
 
 ### 3. kubectl
 
-kubectl is the command-line tool that talks to the cluster.
+kubectl is the command-line tool that talks to the Kubernetes cluster.
 
-- **Ubuntu and Windows (in Ubuntu terminal):** `curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl && sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl`
-- **Mac:** `brew install kubectl`
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run each command separately:
+  ```bash
+  curl -LO https://dl.k8s.io/release/v1.34.0/bin/linux/amd64/kubectl
+  sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+  ```
+  These commands download kubectl and install it in `/usr/local/bin`.
+
+- **Mac:** Run:
+  ```bash
+  brew install kubectl
+  ```
 
 ### 4. istioctl
 
 `istioctl` is the Istio command-line tool used to install, configure, and troubleshoot the Istio service mesh. In this POC, Istio provides the Layer 2 service-to-service security controls.
 
-- **Ubuntu, Windows (using the Ubuntu/WSL2 terminal), and Mac:** Download and extract Istio:
-
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run:
   ```bash
   curl -L https://istio.io/downloadIstio | sh -
   ```
-
-  Enter the downloaded folder (replace `1.32.2` with the versioned folder created by the download), then install the CLI in a directory on your PATH:
-
+  This downloads and extracts Istio into a versioned folder. Enter that folder (replace `1.32.2` with the versioned folder created by the download), then install the CLI:
   ```bash
   cd istio-1.32.2
   sudo install -m 0755 bin/istioctl /usr/local/bin/istioctl
   cd ..
   ```
+  The install command places `istioctl` in `/usr/local/bin`, which should be on your PATH.
 
-  Verify the CLI is available:
+- **Mac:** Download and extract Istio using the command above, then enter the extracted folder and install `istioctl` using the same `cd` and `sudo install` commands. If your Mac uses a different versioned folder, replace `istio-1.32.2` with its actual name.
 
+- **Verify:** Run:
   ```bash
   istioctl version --remote=false
   ```
+  This checks that the local `istioctl` client is installed and available.
 
 ### 5. Git
 
 Git saves and pushes your work to GitHub.
 
-- **Ubuntu and Windows (in Ubuntu terminal):** `sudo apt-get update && sudo apt-get install -y git`
-- **Mac:** `brew install git`
+- **Ubuntu and Windows (in the Ubuntu/WSL2 terminal):** Run:
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y git
+  ```
+  The first command refreshes the package list. The second installs Git.
+
+- **Mac:** Run:
+  ```bash
+  brew install git
+  ```
 
 ## Check Each Version
 
