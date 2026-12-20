@@ -1,5 +1,4 @@
-name: POC1 - Build and Sign Java Image
-
+name: Build and Sign Java Image
 on:
   push:
     branches: [main]
