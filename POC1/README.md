@@ -10,7 +10,7 @@ POC1 is kept separate from the existing application and POC2/POC3 files.
 
 ```text
 POC1/
-├── src/main/java/com/demo/Main.java
+├── src/main/java/com/demo/DemoApp.java
 ├── pom.xml
 ├── Dockerfile
 ├── kyverno/verify-image-signature.yaml
@@ -66,7 +66,7 @@ Do not save the token in this repository. The GHCR package must be pullable by t
 
 The workflow is `.github/workflows/poc1-build-and-sign.yml`.
 
-Push the POC1 changes to `main`, or open GitHub → Actions → **POC1 - Build and Sign Java Image** → **Run workflow**. Wait for the workflow to complete successfully.
+Push the POC1 changes to `main`, or open GitHub → Actions → **POC1 - Build and Sign Container** → **Run workflow**. Wait for the workflow to complete successfully.
 
 It builds the image from `POC1/Dockerfile`, pushes `ghcr.io/sumanthcloudm-sudo/demo-app:poc1-signed`, signs the immutable image digest with Cosign using GitHub OIDC, and verifies the workflow identity. No long-lived signing key is stored.
 
