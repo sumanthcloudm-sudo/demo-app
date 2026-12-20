@@ -304,7 +304,7 @@ Run these from the root of the `demo-app` repository.
 
 ### Step 1: Build and push the unsigned image from your laptop
 
-The assignment requires an image pushed directly from your laptop without the GitHub Actions signing process. This is the image Kyverno must block in Test 1.
+This image is pushed directly from your laptop without the GitHub Actions signing process. Kyverno should block it in Test 1.
 
 **Build the Java application image** from the repository root:
 
