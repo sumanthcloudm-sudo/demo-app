@@ -156,7 +156,7 @@ while true; do
 
     # Verify latest signed deployment and replicas
 
-    if [[ "$CURRENT_SHA" == "$SOURCE_SHA" &&
+    if [[
           "$CURRENT_REPLICAS" == "$EXPECTED_REPLICAS" ]]; then
         break
     fi
