@@ -229,19 +229,68 @@ docker compose version
 ~~~
 ### 4.4 Install OpenTofu
 
-**Step 1:** Open the official OpenTofu installation page:
+Install OpenTofu inside Ubuntu 24.04. The commands below add the official OpenTofu package repository and install the `tofu` command.
 
-https://opentofu.org/docs/intro/install/
+**Step 1: Install the packages needed to add the repository.**
 
-**Step 2:** Follow the Ubuntu/Linux installation instructions for your machine.
+~~~bash
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg
+~~~
 
-**Step 3:** Check the installed version:
+**Step 2: Create the folder for package signing keys.**
 
-```bash
+~~~bash
+sudo install -m 0755 -d /etc/apt/keyrings
+~~~
+
+**Step 3: Download the official OpenTofu signing keys.**
+
+~~~bash
+curl -fsSL https://get.opentofu.org/opentofu.gpg | sudo tee /etc/apt/keyrings/opentofu.gpg >/dev/null
+~~~
+
+~~~bash
+curl -fsSL https://packages.opentofu.org/opentofu/tofu/gpgkey | sudo gpg --no-tty --batch --dearmor -o /etc/apt/keyrings/opentofu-repo.gpg
+~~~
+
+**Step 4: Allow APT to read the signing keys.**
+
+~~~bash
+sudo chmod a+r /etc/apt/keyrings/opentofu.gpg /etc/apt/keyrings/opentofu-repo.gpg
+~~~
+
+**Step 5: Add the official OpenTofu package repository.**
+
+~~~bash
+echo "deb [signed-by=/etc/apt/keyrings/opentofu.gpg,/etc/apt/keyrings/opentofu-repo.gpg] https://packages.opentofu.org/opentofu/tofu/any/ any main" | sudo tee /etc/apt/sources.list.d/opentofu.list >/dev/null
+~~~
+
+~~~bash
+sudo chmod a+r /etc/apt/sources.list.d/opentofu.list
+~~~
+
+**Step 6: Update the package list.**
+
+~~~bash
+sudo apt update
+~~~
+
+**Step 7: Install OpenTofu.**
+
+~~~bash
+sudo apt install -y tofu
+~~~
+
+**Step 8: Check the installed version.**
+
+~~~bash
 tofu version
-```
+~~~
 
-Required version: **OpenTofu 1.8 or newer**.
+Required version: **OpenTofu 1.8 or newer**. The command should display the installed OpenTofu version and your Linux platform.
+
+Official installation guide: https://opentofu.org/docs/intro/install/
 
 ### 4.5 Install Checkov
 
