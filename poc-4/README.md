@@ -430,6 +430,8 @@ ALL WORM VERIFICATION TESTS PASSED
 
 URL: http://127.0.0.1:9001/browser
 
-Username: `poc4admin`
+Username: `minioadmin`
 
-Password: Use the local `MINIO_ROOT_PASSWORD` value you configured for the MinIO container. Do not commit the password to GitHub.
+Password: `minioadmin123`
+
+**Security note:** These are demo-only local credentials. Use them only for a local POC with MinIO ports restricted to localhost. Do not reuse them outside this demo; change them before exposing MinIO to any network.
