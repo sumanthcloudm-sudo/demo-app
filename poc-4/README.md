@@ -31,216 +31,271 @@ Key files:
 - [WORM verification script](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/secure/verify-worm.sh)
 - [MinIO Docker Compose file](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/docker-compose.yml)
 
-## 2. Fresh Ubuntu/WSL installation — one step at a time
+## 2. Fresh Ubuntu/WSL installation — commands in order
 
-Use Ubuntu 24.04 LTS (64-bit), including Ubuntu on WSL2. Open the Ubuntu Terminal. Run each numbered step in order. These are installation steps; after completing them, continue to Section 3 to run the POC.
+Use Ubuntu 24.04 LTS (64-bit), including Ubuntu on WSL2. Open Ubuntu Terminal and complete Step 1 through Step 4 in order. Run each command separately. Do not skip a step.
 
-### 2.1 Update Ubuntu and install basic utilities
+### Step 1 — Install basic tools
 
-**Step 1 — Update package information**
+**1.1 Update Ubuntu**
 
 ```bash
 sudo apt update
 ```
 
-**Step 2 — Install Git, Python, download tools, JSON tools, and SHA-256 utilities**
+**1.2 Install Git**
 
 ```bash
-sudo apt install -y git curl wget ca-certificates gnupg lsb-release python3 python3-pip python3-venv jq unzip coreutils
+sudo apt install -y git
 ```
 
-**Step 3 — Verify Git**
+**1.3 Install Python, pip, and virtual-environment support**
+
+```bash
+sudo apt install -y python3 python3-pip python3-venv
+```
+
+**1.4 Install jq**
+
+```bash
+sudo apt install -y jq
+```
+
+**1.5 Install curl, wget, certificates, and archive utilities**
+
+```bash
+sudo apt install -y curl wget ca-certificates gnupg lsb-release unzip
+```
+
+**1.6 Install SHA-256 utility**
+
+```bash
+sudo apt install -y coreutils
+```
+
+**1.7 Verify the basic tools**
+
+Run each command separately:
 
 ```bash
 git --version
 ```
 
-**Step 4 — Verify Python**
-
 ```bash
 python3 --version
 ```
-
-**Step 5 — Verify pip**
 
 ```bash
 python3 -m pip --version
 ```
 
-**Step 6 — Verify jq**
-
 ```bash
 jq --version
 ```
-
-**Step 7 — Verify SHA-256 utility**
 
 ```bash
 sha256sum --version
 ```
 
-### 2.2 Install Docker Engine and Docker Compose
+### Step 2 — Install Docker Engine and Docker Compose
 
-**Step 1 — Create the Docker repository key directory**
+**2.1 Create the Docker key directory**
 
 ```bash
 sudo install -m 0755 -d /etc/apt/keyrings
 ```
 
-**Step 2 — Download Docker's official signing key**
+**2.2 Download Docker's official signing key**
 
 ```bash
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 ```
 
-**Step 3 — Set key permissions**
+**2.3 Set the key permissions**
 
 ```bash
 sudo chmod a+r /etc/apt/keyrings/docker.asc
 ```
 
-**Step 4 — Add the official Docker APT repository**
+**2.4 Add the Docker APT repository**
 
 ```bash
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 ```
 
-**Step 5 — Refresh package information**
+**2.5 Update the package list**
 
 ```bash
 sudo apt update
 ```
 
-**Step 6 — Install Docker Engine and Compose plugin**
+**2.6 Install Docker Engine and the Compose plugin**
 
 ```bash
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 ```
 
-**Step 7 — Start Docker**
+**2.7 Start Docker**
 
 ```bash
 sudo systemctl enable --now docker
 ```
 
-On WSL, if systemd is not enabled, start Docker Desktop with WSL2 integration or use the Docker setup configured for your WSL environment.
+On WSL, if systemd is not enabled, use Docker Desktop with WSL2 integration or the Docker service configured for your WSL environment.
 
-**Step 8 — Verify Docker Engine**
+**2.8 Verify Docker**
 
 ```bash
 sudo docker --version
 ```
 
-**Step 9 — Verify Docker Compose**
+**2.9 Verify Docker Compose**
 
 ```bash
 sudo docker compose version
 ```
 
-Use `sudo` before Docker commands if your Ubuntu user has not been added to the Docker group. Docker group membership grants root-level privileges.
+Use `sudo` before Docker commands if your Ubuntu user does not have Docker group access. Docker group membership grants root-level privileges.
 
-### 2.3 Verify OpenTofu
+### Step 3 — Verify OpenTofu
 
-OpenTofu is already installed if you previously ran `sudo apt install -y tofu` and the package repository is configured.
+OpenTofu was installed using `sudo apt install -y tofu`. Check the existing installation first. Do not reinstall it if it is already working.
 
-**Step 1 — Check OpenTofu**
+**3.1 Check the OpenTofu version**
 
 ```bash
 tofu version
 ```
 
-If the command displays an OpenTofu version, continue to Step 2. Do not reinstall it.
-
-If Ubuntu reports that the package cannot be located, add the official OpenTofu repository using the instructions at https://opentofu.org/docs/intro/install/ and then install it:
-
-```bash
-sudo apt update
-sudo apt install -y tofu
-```
-
-**Step 2 — Confirm the command is available**
+**3.2 Confirm the command path**
 
 ```bash
 command -v tofu
 ```
 
-### 2.4 Install Checkov in a Python virtual environment
+If `tofu version` reports that the command is missing, follow the official installation guide at https://opentofu.org/docs/intro/install/ and then install:
 
-**Step 1 — Create the virtual environment**
+```bash
+sudo apt update
+```
+
+```bash
+sudo apt install -y tofu
+```
+
+### Step 4 — Install Checkov
+
+**4.1 Create a Python virtual environment**
 
 ```bash
 python3 -m venv ~/poc4-checkov
 ```
 
-**Step 2 — Activate it**
+**4.2 Activate the environment**
 
 ```bash
 source ~/poc4-checkov/bin/activate
 ```
 
-**Step 3 — Update pip inside the environment**
+**4.3 Update pip**
 
 ```bash
 python -m pip install --upgrade pip
 ```
 
-**Step 4 — Install Checkov**
+**4.4 Install Checkov**
 
 ```bash
 python -m pip install checkov
 ```
 
-**Step 5 — Verify Checkov**
+**4.5 Verify Checkov**
 
 ```bash
 checkov --version
 ```
 
-Whenever you open a new terminal, activate Checkov again before running the gate:
+Whenever you open a new terminal, activate the Checkov environment before running the POC:
 
 ```bash
 source ~/poc4-checkov/bin/activate
 ```
 
-### 2.6 Install AWS CLI version 2
+### Step 5 — Install MinIO Client (mc)
 
-AWS CLI is used only to send S3-compatible requests to the local MinIO service. An AWS account is not required.
+The MinIO Client creates the bucket and configures Object Lock retention.
 
-**Step 1 — Download the AWS CLI v2 installer for 64-bit Intel/AMD Linux**
+**5.1 Download the MinIO Client for 64-bit Intel/AMD Linux**
+
+```bash
+curl -fL https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
+```
+
+**5.2 Make it executable**
+
+```bash
+chmod +x mc
+```
+
+**5.3 Install it**
+
+```bash
+sudo install mc /usr/local/bin/mc
+```
+
+**5.4 Remove the downloaded file**
+
+```bash
+rm mc
+```
+
+**5.5 Verify MinIO Client**
+
+```bash
+mc --version
+```
+
+For ARM64 Linux, use the matching download from https://min.io/docs/minio/linux/reference/minio-mc.html.
+
+### Step 6 — Install AWS CLI version 2
+
+AWS CLI sends S3-compatible commands to the local MinIO server. An AWS account is not required.
+
+**6.1 Download the 64-bit Intel/AMD installer**
 
 ```bash
 curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
 ```
 
-**Step 2 — Extract the installer**
+**6.2 Extract the installer**
 
 ```bash
 unzip -q awscli-exe-linux-x86_64.zip
 ```
 
-**Step 3 — Install AWS CLI**
+**6.3 Install AWS CLI**
 
 ```bash
 sudo ./aws/install
 ```
 
-**Step 4 — Remove installer files**
+**6.4 Remove the installer files**
 
 ```bash
 rm -rf aws awscli-exe-linux-x86_64.zip
 ```
 
-**Step 5 — Verify AWS CLI**
+**6.5 Verify AWS CLI**
 
 ```bash
 aws --version
 ```
 
-For ARM64 Linux, select the ARM installer from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html.
+For ARM64 Linux, use the ARM installer from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html.
 
-### 2.7 Final installation check
+### Final installation check
 
-Run each command separately. Each should print its installed version:
+Run each command separately. Each should display a version:
 
 ```bash
 git --version
