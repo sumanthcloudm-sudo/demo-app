@@ -262,7 +262,15 @@ The MinIO setup script requires the MinIO Client command `mc`. Since its install
 
 This test demonstrates that Checkov blocks an intentionally insecure configuration and passes the secured configuration. Checkov scans the files locally; it does not deploy infrastructure or create AWS resources.
 
-The commands below use the Checkov executable already installed at `~/.local/bin/checkov`. No virtual-environment activation is needed for this method.
+**Recommended: run both tests through the main gate script.** From the POC project root, run:
+
+```bash
+cd ~/poc-4-iac-worm
+chmod +x gate.sh security-scan.sh
+./gate.sh
+```
+
+`gate.sh` is the main entry point. It calls `security-scan.sh`, which runs Test A (intentionally insecure configuration — must be blocked) and Test B (secured configuration — must pass). The scan script automatically uses `checkov` from your PATH or `~/.local/bin/checkov`, so it works with the user-local installation described above. No virtual-environment activation is needed.
 
 ### Test A — Show the insecure configuration
 
@@ -490,27 +498,19 @@ Run from the project root:
 cd ~/poc-4-iac-worm
 ```
 
-**B7 — Checkov negative and positive tests**
+**B7 — Run the complete Checkov gate (negative and positive tests)**
 
 ```bash
-cd ~/poc-4-iac-worm/insecure
+cd ~/poc-4-iac-worm
 ```
 ```bash
-cat main.tf
+chmod +x gate.sh security-scan.sh
 ```
 ```bash
-~/.local/bin/checkov -d .
+./gate.sh
 ```
 
-```bash
-cd ~/poc-4-iac-worm/tofu
-```
-```bash
-cat main.tf
-```
-```bash
-~/.local/bin/checkov -d .
-```
+The script runs both tests in order and prints a PASS message for each expected outcome. To inspect the examples individually, use `cat insecure/main.tf` and `cat tofu/main.tf` from the project root.
 
 **B5 — MinIO and WORM evidence**
 
