@@ -67,250 +67,283 @@ Official installation documentation:
 - AWS CLI v2: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 - jq: https://jqlang.org/download/
 
-## 4. Fresh laptop installation — Windows, Ubuntu, or Linux
+## 4. Fresh laptop installation — Ubuntu 24.04 only
 
-Choose **one** setup path below. Do not follow both Docker installation paths.
+Follow these steps in order on a fresh **Ubuntu 24.04 LTS, 64-bit** laptop. Run every command in the Ubuntu Terminal. Do not run these commands in Windows PowerShell or Command Prompt.
 
-- **Windows 10/11:** use Ubuntu through WSL2, and run the POC commands inside the Ubuntu terminal. Use Docker Desktop on Windows.
-- **Ubuntu 24.04 / Debian-based Linux:** run the Linux commands directly in your Linux terminal and install Docker Engine on Linux.
+### 4.1 Update Ubuntu
 
-All POC shell commands are Bash commands. Do not paste them into Windows Command Prompt (CMD) or PowerShell unless the step specifically says PowerShell.
+**Step 1:** Open Terminal.
 
-### 4.1 Windows 10/11 — prepare Ubuntu with WSL2
-
-**Step 1: Open PowerShell as Administrator.**
-
-Right-click Start, select **Terminal (Admin)** or **Windows PowerShell (Admin)**, then run:
-
-```powershell
-wsl --install -d Ubuntu-24.04
-```
-
-Restart Windows if it asks you to. Open **Ubuntu 24.04** from the Start menu. On the first launch, create a Linux username and password. This Linux password is separate from your Windows password.
-
-**Step 2: Update Ubuntu.**
-
-Run these commands in the **Ubuntu terminal**, not in PowerShell:
+**Step 2:** Update the package list:
 
 ```bash
 sudo apt update
+```
+
+**Step 3:** Install available updates:
+
+```bash
 sudo apt upgrade -y
 ```
 
-**Step 3: Install Docker Desktop for Windows.**
+### 4.2 Install basic tools
 
-Download and install Docker Desktop:
-https://docs.docker.com/desktop/setup/install/windows-install/
-
-During setup, use the WSL2 backend. Open Docker Desktop, go to **Settings → Resources → WSL Integration**, enable integration for **Ubuntu-24.04**, and select **Apply & Restart**.
-
-**Important:** When using Docker Desktop with WSL2, do not install a second Docker Engine inside Ubuntu. Docker Desktop provides the Docker engine to the Ubuntu terminal.
-
-**Step 4: Verify WSL and Docker.**
-
-Open the Ubuntu terminal and run:
+**Step 1:** Install Git, Python, jq, and the required utilities:
 
 ```bash
-docker --version
-docker compose version
-docker info
+sudo apt install -y git curl wget ca-certificates gnupg lsb-release python3 python3-pip python3-venv jq unzip coreutils
 ```
 
-If Docker commands are not found, make sure Docker Desktop is running and Ubuntu integration is enabled.
-
-Continue with sections 4.3–4.6 below **inside the Ubuntu terminal**.
-
-### 4.2 Ubuntu 24.04 / Linux — prepare the machine
-
-Use this path if you are running Ubuntu directly, or another supported Debian-based Linux distribution.
-
-**Step 1: Update packages and install basic tools.**
-
-```bash
-sudo apt update
-sudo apt upgrade -y
-sudo apt install -y git curl wget ca-certificates gnupg lsb-release \
-  python3 python3-pip python3-venv jq unzip coreutils
-```
-
-**Step 2: Check the installed tools.**
+**Step 2:** Check Git:
 
 ```bash
 git --version
+```
+
+**Step 3:** Check Python:
+
+```bash
 python3 --version
+```
+
+**Step 4:** Check pip:
+
+```bash
 python3 -m pip --version
+```
+
+**Step 5:** Check jq:
+
+```bash
 jq --version
+```
+
+**Step 6:** Check SHA-256 utility:
+
+```bash
 sha256sum --version
 ```
 
-**Step 3: Install Docker Engine and Docker Compose.**
+### 4.3 Install Docker Engine and Docker Compose
 
-Open the official Docker Ubuntu installation guide:
+**Step 1:** Open the official Docker Ubuntu guide:
+
 https://docs.docker.com/engine/install/ubuntu/
 
-Follow the section **Install using the apt repository**. Install the packages listed there, including Docker Engine, Docker CLI, containerd, Buildx, and the Docker Compose plugin.
+**Step 2:** Follow the section **Install using the apt repository**. Complete the repository setup steps shown on the official page.
 
-After installation, start Docker:
+**Step 3:** Install the Docker packages listed by Docker:
+
+- `docker-ce` — Docker Engine
+- `docker-ce-cli` — Docker command-line tool
+- `containerd.io` — container runtime
+- `docker-buildx-plugin` — Docker Buildx
+- `docker-compose-plugin` — Docker Compose
+
+**Step 4:** Start Docker:
 
 ```bash
 sudo systemctl enable --now docker
 ```
 
-Allow your Linux user to run Docker commands:
+**Step 5:** Allow your Ubuntu user to run Docker commands:
 
 ```bash
 sudo usermod -aG docker "$USER"
 ```
 
-Log out and log in again so the new group membership takes effect. Then verify:
+**Step 6:** Log out of Ubuntu and log in again. Then check Docker:
 
 ```bash
 docker --version
+```
+
+**Step 7:** Check Docker Compose:
+
+```bash
 docker compose version
+```
+
+**Step 8:** Check that Docker is running:
+
+```bash
 docker info
 ```
 
-If you are using WSL2 with Docker Desktop, use section 4.1 instead of installing Docker Engine inside Ubuntu.
+### 4.4 Install OpenTofu
 
-### 4.3 Install OpenTofu (Windows WSL2 Ubuntu or Linux)
+**Step 1:** Open the official OpenTofu installation page:
 
-Install OpenTofu **inside the Ubuntu/Linux environment** where you will run the POC. Follow the official installation guide:
 https://opentofu.org/docs/intro/install/
 
-Choose the Linux installation instructions for your CPU architecture and distribution. Install OpenTofu 1.8 or newer.
+**Step 2:** Follow the Ubuntu/Linux installation instructions for your machine.
 
-Verify:
+**Step 3:** Check the installed version:
 
 ```bash
 tofu version
 ```
 
-You should see an OpenTofu version of 1.8 or newer.
+Required version: **OpenTofu 1.8 or newer**.
 
-### 4.4 Install Checkov (Windows WSL2 Ubuntu or Linux)
+### 4.5 Install Checkov
 
-Checkov is installed with Python in a separate virtual environment. Run each command separately in Ubuntu/Linux:
-
-**Step 1: Create the environment.**
+**Step 1:** Create a Python virtual environment:
 
 ```bash
 python3 -m venv ~/poc4-checkov
 ```
 
-**Step 2: Activate it.**
+**Step 2:** Activate the environment:
 
 ```bash
 source ~/poc4-checkov/bin/activate
 ```
 
-Your terminal prompt may now show `(poc4-checkov)`.
-
-**Step 3: Install Checkov.**
+**Step 3:** Update pip:
 
 ```bash
 python -m pip install --upgrade pip
+```
+
+**Step 4:** Install Checkov:
+
+```bash
 python -m pip install checkov
 ```
 
-**Step 4: Check the version.**
+**Step 5:** Check the Checkov version:
 
 ```bash
 checkov --version
 ```
 
-Whenever you open a new Ubuntu/Linux terminal, activate the environment before using Checkov:
+Whenever you open a new Terminal, activate the Checkov environment before running the POC:
 
 ```bash
 source ~/poc4-checkov/bin/activate
 ```
 
-### 4.5 Install MinIO Client (`mc`) (Windows WSL2 Ubuntu or Linux)
+### 4.6 Install MinIO Client (`mc`)
 
-MinIO Client is a command-line tool used to create the local MinIO bucket and configure its retention. Install it **inside Ubuntu/Linux**.
+These commands are for a 64-bit Intel/AMD Ubuntu laptop.
 
-For a 64-bit Intel/AMD Linux machine (AMD64):
-
-**Step 1: Download the client.**
+**Step 1:** Download MinIO Client:
 
 ```bash
 curl -fsSLO https://dl.min.io/client/mc/release/linux-amd64/mc
 ```
 
-**Step 2: Install it.**
+**Step 2:** Install MinIO Client:
 
 ```bash
 sudo install -m 755 mc /usr/local/bin/mc
+```
+
+**Step 3:** Remove the downloaded installer:
+
+```bash
 rm -f mc
 ```
 
-**Step 3: Verify.**
+**Step 4:** Check the version:
 
 ```bash
 mc --version
 ```
 
-If your Linux machine uses ARM64, use the matching ARM64 download from the official MinIO Client documentation:
+For an ARM-based Ubuntu machine, use the matching Linux download from the official MinIO Client documentation:
+
 https://min.io/docs/minio/linux/reference/minio-mc.html
 
-### 4.6 Install AWS CLI version 2 (Windows WSL2 Ubuntu or Linux)
+### 4.7 Install AWS CLI version 2
 
-The AWS CLI is used as an S3-compatible command-line client to communicate with **your local MinIO server**. It is not used to connect to or create AWS cloud resources. No AWS account or real AWS credentials are needed.
+AWS CLI is used only to send S3-compatible commands to the **local MinIO server**. You do not need an AWS account or real AWS credentials.
 
-Install AWS CLI v2 **inside Ubuntu/Linux**.
+These commands are for a 64-bit Intel/AMD Ubuntu laptop.
 
-For a 64-bit Intel/AMD Linux machine (AMD64):
-
-**Step 1: Download the installer.**
+**Step 1:** Download AWS CLI:
 
 ```bash
 curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
 ```
 
-**Step 2: Unzip the installer.**
+**Step 2:** Extract the downloaded file:
 
 ```bash
 unzip -q awscli-exe-linux-x86_64.zip
 ```
 
-**Step 3: Install AWS CLI.**
+**Step 3:** Install AWS CLI:
 
 ```bash
 sudo ./aws/install
 ```
 
-**Step 4: Remove the installer files.**
+**Step 4:** Delete the installer files:
 
 ```bash
 rm -rf aws awscli-exe-linux-x86_64.zip
 ```
 
-**Step 5: Verify the version.**
+**Step 5:** Check the installed version:
 
 ```bash
 aws --version
 ```
 
-For ARM64 or other supported Linux architectures, use the matching package from the official AWS CLI installation guide:
+For an ARM-based Ubuntu machine, select the matching installer from the official AWS CLI guide:
+
 https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 
-### 4.7 Final installation check
+### 4.8 Confirm all software is installed
 
-Open the Ubuntu/Linux terminal and run these commands. If every command prints a version or Docker information without an error, the main tools are ready:
+Run each command separately in Ubuntu Terminal:
 
 ```bash
 git --version
+```
+
+```bash
 python3 --version
+```
+
+```bash
 tofu version
+```
+
+```bash
 checkov --version
+```
+
+```bash
 docker --version
+```
+
+```bash
 docker compose version
+```
+
+```bash
 mc --version
+```
+
+```bash
 aws --version
+```
+
+```bash
 jq --version
+```
+
+```bash
 sha256sum --version
 ```
 
-**Before continuing:** Windows users should now be in the Ubuntu WSL2 terminal with Docker Desktop running. Linux users should be in their normal Linux terminal with Docker Engine running. Continue to Step 5 to get the POC files.
+If each command displays its version, the required tools are installed. Keep the Checkov virtual environment active when running Checkov commands.
+
+**Next:** Continue to Section 5, clone the repository (if needed), and enter the `poc-4` folder.
 
 ## 5. Get the POC files
 
