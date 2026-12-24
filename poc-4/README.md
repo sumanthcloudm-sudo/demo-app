@@ -330,38 +330,6 @@ Whenever you open a new Terminal, activate the Checkov environment before runnin
 source ~/poc4-checkov/bin/activate
 ```
 
-### 4.6 Install MinIO Client (`mc`)
-
-These commands are for a 64-bit Intel/AMD Ubuntu laptop.
-
-**Step 1:** Download MinIO Client:
-
-```bash
-curl -fsSLO https://dl.min.io/client/mc/release/linux-amd64/mc
-```
-
-**Step 2:** Install MinIO Client:
-
-```bash
-sudo install -m 755 mc /usr/local/bin/mc
-```
-
-**Step 3:** Remove the downloaded installer:
-
-```bash
-rm -f mc
-```
-
-**Step 4:** Check the version:
-
-```bash
-mc --version
-```
-
-For an ARM-based Ubuntu machine, use the matching Linux download from the official MinIO Client documentation:
-
-https://min.io/docs/minio/linux/reference/minio-mc.html
-
 ### 4.7 Install AWS CLI version 2
 
 AWS CLI is used only to send S3-compatible commands to the **local MinIO server**. You do not need an AWS account or real AWS credentials.
