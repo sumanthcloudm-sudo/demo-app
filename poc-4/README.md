@@ -202,42 +202,6 @@ Whenever you open a new terminal, activate Checkov again before running the gate
 source ~/poc4-checkov/bin/activate
 ```
 
-### 2.5 Install MinIO Client (mc)
-
-The MinIO Client is used to create the bucket and configure Object Lock retention.
-
-**Step 1 — Download the MinIO Client for 64-bit Intel/AMD Linux**
-
-```bash
-curl -fL https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
-```
-
-**Step 2 — Make it executable**
-
-```bash
-chmod +x mc
-```
-
-**Step 3 — Install it into the system command path**
-
-```bash
-sudo install mc /usr/local/bin/mc
-```
-
-**Step 4 — Remove the downloaded copy**
-
-```bash
-rm mc
-```
-
-**Step 5 — Verify MinIO Client**
-
-```bash
-mc --version
-```
-
-For ARM64 Linux, use the matching download from https://min.io/docs/minio/linux/reference/minio-mc.html instead of the amd64 download above.
-
 ### 2.6 Install AWS CLI version 2
 
 AWS CLI is used only to send S3-compatible requests to the local MinIO service. An AWS account is not required.
