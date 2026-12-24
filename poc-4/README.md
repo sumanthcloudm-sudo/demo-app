@@ -426,14 +426,10 @@ ALL WORM VERIFICATION TESTS PASSED
 **Evidence requirement:** The deletion test proves WORM protection only when the delete request is rejected because that exact object version is under active COMPLIANCE retention. A network, authentication, or unrelated command error is not a successful WORM test.
 
 
-### Step 6 — Open the MinIO browser console
+### Step 6 — Open MinIO Console
 
-After the WORM verification script completes, open the MinIO Console in your local web browser:
+URL: http://127.0.0.1:9001/browser
 
-[http://127.0.0.1:9001/browser](http://127.0.0.1:9001/browser)
+Username: `poc4admin`
 
-Sign in using the local MinIO root username and password configured for the Docker container. Do not include the actual credentials in the README or screenshots.
-
-In the console, open the `accidion-audit-worm` bucket and check that the `audit-hash.json` object is present. Where the console exposes object version and retention details, use them as supporting visual evidence for the uploaded anchor and its retention settings.
-
-**Important:** The browser console is a visual inspection step. The AWS CLI configuration checks and `secure/verify-worm.sh` output remain the primary evidence for Object Lock, versioning, deletion protection, and tamper detection. If the page does not open, confirm that the MinIO container is running and that port `9001` is published.
+Password: Use the local `MINIO_ROOT_PASSWORD` value you configured for the MinIO container. Do not commit the password to GitHub.
