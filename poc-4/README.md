@@ -190,50 +190,43 @@ sha256sum --version
 The exact patch versions may change as Ubuntu publishes updates. The important minimums for this POC are Git 2.40+, Python 3.10+, jq 1.6+, and a working GNU `sha256sum` command. Continue to Section 4.3 after all checks succeed.
 ### 4.3 Install Docker Engine and Docker Compose
 
-**Step 1:** Open the official Docker Ubuntu guide:
+Install Docker on Ubuntu 24.04 by following the official guide:
 
 https://docs.docker.com/engine/install/ubuntu/
 
-**Step 2:** Follow the section **Install using the apt repository**. Complete the repository setup steps shown on the official page.
+**Step 1: Install Docker Engine and its required packages.**
 
-**Step 3:** Install the Docker packages listed by Docker:
+Follow the official guide's **Install using the apt repository** instructions, then run:
 
-- `docker-ce` — Docker Engine
-- `docker-ce-cli` — Docker command-line tool
-- `containerd.io` — container runtime
-- `docker-buildx-plugin` — Docker Buildx
-- `docker-compose-plugin` — Docker Compose
+~~~bash
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+~~~
 
-**Step 4:** Start Docker:
+**Step 2: Start Docker.**
 
-```bash
+~~~bash
 sudo systemctl enable --now docker
-```
+~~~
 
-**Step 5:** Allow your Ubuntu user to run Docker commands:
+**Step 3: Allow your Ubuntu user to run Docker commands.**
 
-```bash
+~~~bash
 sudo usermod -aG docker "$USER"
-```
+~~~
 
-**Step 6:** Log out of Ubuntu and log in again. Then check Docker:
+Log out and log back in for the group change to take effect.
 
-```bash
+**Step 4: Check the Docker Engine version.**
+
+~~~bash
 docker --version
-```
+~~~
 
-**Step 7:** Check Docker Compose:
+**Step 5: Check the Docker Compose version.**
 
-```bash
+~~~bash
 docker compose version
-```
-
-**Step 8:** Check that Docker is running:
-
-```bash
-docker info
-```
-
+~~~
 ### 4.4 Install OpenTofu
 
 **Step 1:** Open the official OpenTofu installation page:
