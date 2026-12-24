@@ -205,38 +205,7 @@ Whenever you open a new terminal, activate the environment before running the PO
 source ~/poc4-checkov/bin/activate
 ```
 
-### Step 5 — Install MinIO Client (mc)
-
-The MinIO Client creates the bucket and configures Object Lock retention.
-
-**5.1 Download MinIO Client for 64-bit Intel/AMD Linux**
-```bash
-curl -fL https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
-```
-
-**5.2 Make it executable**
-```bash
-chmod +x mc
-```
-
-**5.3 Install it**
-```bash
-sudo install mc /usr/local/bin/mc
-```
-
-**5.4 Remove downloaded file**
-```bash
-rm mc
-```
-
-**5.5 Verify MinIO Client**
-```bash
-mc --version
-```
-
-For ARM64 Linux, use the matching download from https://min.io/docs/minio/linux/reference/minio-mc.html.
-
-### Step 6 — Install AWS CLI version 2
+### Step 5 — Install AWS CLI version 2
 
 AWS CLI sends S3-compatible commands to local MinIO. An AWS account is not required.
 
