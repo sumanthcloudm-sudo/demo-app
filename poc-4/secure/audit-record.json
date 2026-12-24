@@ -1,0 +1,6 @@
+{
+  "tenant": "demo",
+  "record_id": "poc4-demo-001",
+  "event": "sample audit event",
+  "timestamp": "2026-12-24T00:00:00Z"
+}
