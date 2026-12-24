@@ -273,3 +273,114 @@ sha256sum --version
 After these checks pass, continue to Section 3.
 
 ---
+
+
+## 3. B7 — OpenTofu configuration and Checkov security gate
+
+This section demonstrates the IaC security gate requested for POC 4. The goal is to show two results:
+
+- **Test A — insecure configuration:** Checkov finds security problems and the gate blocks it.
+- **Test B — secured configuration:** Checkov checks the corrected configuration and it passes the configured checks.
+
+OpenTofu describes the infrastructure configuration. Checkov scans that configuration for security issues. The scan is static: it does not create AWS resources.
+
+### Step 1 — Open the local POC directory
+
+Run this in Ubuntu/WSL:
+
+```bash
+cd ~/poc-4-iac-worm
+```
+
+This is the local working directory used for this POC. Do not use `~/demo-app/poc-4` unless you actually cloned the repository there.
+
+### Step 2 — Confirm the required files and folders
+
+```bash
+ls -la
+```
+
+Confirm that `gate.sh`, `security-scan.sh`, `insecure/`, and `tofu/` exist.
+
+### Step 3 — Identify the insecure example
+
+```bash
+ls -la insecure
+```
+
+```bash
+cat insecure/main.tf
+```
+
+This is the intentionally insecure test configuration. It is included so Checkov has known security issues to detect. Do not use it for a real deployment.
+
+### Step 4 — Identify the secured OpenTofu configuration
+
+```bash
+ls -la tofu
+```
+
+```bash
+cat tofu/main.tf
+```
+
+This is the secured example. It contains the security settings that Checkov evaluates.
+
+### Step 5 — Check the local state-encryption configuration
+
+```bash
+cat tofu/encryption.tf
+```
+
+This file configures OpenTofu encryption for local state and plan data. The encryption passphrase must be supplied locally through the environment variable expected by the configuration; never paste it into this README or commit it to Git.
+
+The state-encryption test is separate from the Checkov fail/pass scan. Keep any generated state, plan files, and passphrases out of Git.
+
+### Step 6 — Activate the Checkov environment
+
+```bash
+source ~/poc4-checkov/bin/activate
+```
+
+This activates the Python virtual environment where Checkov is installed.
+
+### Step 7 — Make the scan scripts executable
+
+```bash
+chmod +x security-scan.sh
+```
+
+```bash
+chmod +x gate.sh
+```
+
+If either file is missing, stop and check the directory contents rather than continuing.
+
+### Step 8 — Run the Checkov tests
+
+Run the scan script:
+
+```bash
+./security-scan.sh
+```
+
+The script checks both configurations. The expected result is that the insecure example is reported as failed/blocked because of security findings, while the secured example passes the configured checks.
+
+### Step 9 — Run the complete gate entry point
+
+```bash
+./gate.sh
+```
+
+The gate wrapper starts the Checkov scan script. This is the command to show when demonstrating the complete B7 gate.
+
+### Step 10 — Understand the expected result
+
+| Test | Configuration | Expected result |
+|---|---|---|
+| Test A | `insecure/main.tf` | Checkov identifies security findings; the gate blocks the configuration. |
+| Test B | `tofu/main.tf` | The secured configuration passes the configured Checkov checks. |
+
+A valid Test A failure must be caused by Checkov security findings. A missing file, Python error, parser error, or other execution problem is not proof that the security gate worked.
+
+**Important:** Do not run `tofu apply` against AWS for this local POC. The AWS-style resources are configuration examples for static scanning only. The local state-encryption configuration is demonstrated separately from the Checkov scan.
