@@ -462,3 +462,86 @@ Username: `minioadmin`
 Password: `minioadmin123`
 
 **Security note:** These are demo-only local credentials. Use them only for a local POC with MinIO ports restricted to localhost. Do not reuse them outside this demo; change them before exposing MinIO to any network.
+
+
+---
+
+## 5. 10-minute manager demonstration
+
+Keep the terminal visible and run the demonstrations in this order.
+
+| Time | Demonstration | Evidence to show |
+|---|---|---|
+| 0:00–1:00 | Introduce POC 4 and show the project files | `gate.sh`, `security-scan.sh`, `insecure/`, `tofu/`, `secure/`, `docker-compose.yml`, and `minio-setup.sh` |
+| 1:00–3:00 | Demonstrate B7 Checkov gate | Test A reports security findings for the insecure configuration; Test B passes the secured configuration |
+| 3:00–4:00 | Show OpenTofu state/plan encryption configuration | Show `tofu/encryption.tf` and the separate local state-encryption test evidence. Do not display the passphrase or state contents. |
+| 4:00–5:00 | Show MinIO and bucket settings | `docker ps`, bucket list, Object Lock COMPLIANCE retention and versioning output |
+| 5:00–8:00 | Run WORM verification | `./secure/verify-worm.sh`; show deletion denied, anchor unchanged, original record verified and tampering detected |
+| 8:00–9:00 | Show MinIO Console | Open http://127.0.0.1:9001/browser and show the `accidion-audit-worm` bucket |
+| 9:00–10:00 | Summarize scope and limitations | B7 and B5 evidence; explain that MinIO is local to the same host, not an independently hosted remote anchor |
+
+### Commands for the demonstration
+
+Run from the project root:
+
+```bash
+cd ~/poc-4-iac-worm
+```
+
+**B7 — Checkov negative and positive tests**
+
+```bash
+cd ~/poc-4-iac-worm/insecure
+```
+```bash
+cat main.tf
+```
+```bash
+~/.local/bin/checkov -d .
+```
+
+```bash
+cd ~/poc-4-iac-worm/tofu
+```
+```bash
+cat main.tf
+```
+```bash
+~/.local/bin/checkov -d .
+```
+
+**B5 — MinIO and WORM evidence**
+
+```bash
+docker ps
+```
+```bash
+aws --endpoint-url http://localhost:9000 s3api list-buckets
+```
+```bash
+aws --endpoint-url http://localhost:9000 s3api get-object-lock-configuration --bucket accidion-audit-worm
+```
+```bash
+aws --endpoint-url http://localhost:9000 s3api get-bucket-versioning --bucket accidion-audit-worm
+```
+```bash
+cd ~/poc-4-iac-worm
+```
+```bash
+./secure/verify-worm.sh
+```
+
+### Completion evidence
+
+- **B7 — IaC security gate:** Checkov identifies security findings in the intentionally insecure configuration and passes the secured configuration. OpenTofu state and plan encryption is a separate local test; configuration alone is not proof that an encrypted state file was created and verified.
+- **B5 — WORM audit anchor:** MinIO bucket Object Lock and COMPLIANCE retention are configured. The verification script checks the original audit hash, uploads and retrieves the anchor, confirms deletion of the retained version is blocked, and detects a modified temporary record.
+
+### Safety and scope
+
+- This is a local-machine POC. MinIO runs in Docker on the same host. It is separate from application files but is not a remote or independently hosted audit destination.
+- Do not claim remote-site resilience, host-loss protection or production disaster recovery. Those require a separately administered remote storage destination and tested recovery controls.
+- Do not run `tofu apply` against AWS. The AWS-style resources are examples for local Checkov static analysis.
+- Do not delete the `minio_data` Docker volume during the demo.
+- The MinIO credentials in this README are demo-only. Do not reuse them outside this isolated local POC or expose MinIO ports to an untrusted network.
+- Do not commit real credentials, OpenTofu passphrases, state files or saved plans.
+- A WORM delete test is valid only when MinIO rejects deletion of the exact retained object version because active COMPLIANCE retention protects it. Network or authentication errors are not proof of WORM protection.
