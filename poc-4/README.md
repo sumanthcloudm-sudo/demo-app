@@ -1,36 +1,52 @@
-# POC 4 — IaC Security Gate and WORM Audit Protection
+# POC 4 — OpenTofu, Checkov and WORM Audit Protection
 
-## 1. GitHub project folder and files
+## 1. Overview
 
-Repository: https://github.com/sumanthcloudm-sudo/demo-app
+**Objective:** Demonstrate two local security controls for AccIDion without creating cloud resources or using a paid AWS account.
+
+| Workstream | What it proves | Main files |
+|---|---|---|
+| **B7 — IaC security gate** | Checkov blocks an intentionally insecure infrastructure configuration and accepts the secured configuration. OpenTofu state and plan encryption are configured locally. | `insecure/main.tf`, `tofu/main.tf`, `tofu/encryption.tf`, `security-scan.sh`, `gate.sh` |
+| **B5 — WORM audit anchor** | MinIO stores an audit-hash object under Object Lock COMPLIANCE retention. The verification script checks the retained anchor, rejects a delete attempt, and detects a changed audit record. | `docker-compose.yml`, `minio-setup.sh`, `secure/audit-record.json`, `secure/audit-hash.json`, `secure/verify-worm.sh` |
+
+**Important scope boundary:** Checkov performs static analysis of the Terraform-compatible configuration. The AWS S3 resources are examples only; this POC does not run `tofu apply` against AWS. MinIO is the local S3-compatible service used for the WORM demonstration.
+
+### Repository and folder layout
+
+Repository: [demo-app](https://github.com/sumanthcloudm-sudo/demo-app)
 
 POC folder: [poc-4](https://github.com/sumanthcloudm-sudo/demo-app/tree/main/poc-4)
-
-The implementation files are organized as follows:
 
 ```text
 poc-4/
 ├── insecure/
-│   └── main.tf
+│   └── main.tf                 # Negative Checkov test (must be blocked)
 ├── tofu/
-│   ├── main.tf
-│   └── encryption.tf
+│   ├── main.tf                 # Secured example infrastructure
+│   └── encryption.tf           # OpenTofu local state/plan encryption
 ├── secure/
-│   ├── audit-record.json
-│   ├── audit-hash.json
-│   └── verify-worm.sh
-├── docker-compose.yml
-├── minio-setup.sh
-├── security-scan.sh
-├── gate.sh
+│   ├── audit-record.json       # Sample audit event
+│   ├── audit-hash.json         # SHA-256 anchor for the audit record
+│   └── verify-worm.sh          # WORM, integrity and tamper tests
+├── docker-compose.yml          # Local MinIO service and persistent volume
+├── minio-setup.sh              # Object-Locked bucket and retention setup
+├── security-scan.sh            # Checkov fail/pass test runner
+├── gate.sh                     # Single command to run the security gate
 └── README.md
 ```
 
-Key files:
-- [Secured OpenTofu configuration](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/tofu/main.tf)
-- [WORM verification script](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/secure/verify-worm.sh)
-- [MinIO Docker Compose file](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/docker-compose.yml)
+### Execution flow
 
+1. Install the local prerequisites.
+2. Configure and verify OpenTofu state encryption.
+3. Run `./gate.sh`: the insecure example must be blocked and the secured example must pass.
+4. Start MinIO and configure the Object-Locked bucket.
+5. Run `./secure/verify-worm.sh` to verify the anchor, attempt deletion, and detect tampering.
+6. Present the evidence in the 10-minute demo.
+
+**Expected final result:** B7 is demonstrated by the Checkov fail/pass gate; B5 is demonstrated by the retained MinIO audit-hash version and the successful integrity/tamper checks.
+
+---
 ## 2. Fresh Ubuntu/WSL installation — commands in order
 
 Use Ubuntu 24.04 LTS (64-bit), including Ubuntu on WSL2. Complete each numbered step in order. Run every command separately.
