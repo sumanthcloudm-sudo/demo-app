@@ -481,24 +481,68 @@ A connection, authentication, or command error is not proof of WORM protection. 
 
 ## 4. 10-minute screen-share demonstration
 
-Present the tests in this order, as requested.
+Run the demo in this order. Keep the terminal visible so the manager can see the commands and their results.
 
-| Time | Demonstration | What the manager should see |
+| Time | Demonstration | Evidence to show |
 |---|---|---|
-| 0:00–1:00 | Introduce POC 4 and show the project files | IaC gate, audit files, verification script, and MinIO files |
-| 1:00–3:00 | Run Checkov gate | Test A: insecure configuration blocked; Test B: secured configuration passed |
-| 3:00–4:00 | Show MinIO container and bucket retention | MinIO running; Object Lock and one-day COMPLIANCE retention configured |
-| 4:00–8:00 | Run WORM verification | Deletion denied; original anchor verified; tampering detected |
-| 8:00–10:00 | Summarize evidence | B7 Checkov gate and B5 WORM audit anchor demonstrated |
+| 0:00–1:00 | Introduce POC 4 and show the project files | `gate.sh`, `security-scan.sh`, `insecure/`, `tofu/`, `secure/`, and the MinIO setup files |
+| 1:00–3:00 | Run the Checkov gate | The insecure configuration is blocked; the secured configuration passes |
+| 3:00–4:00 | Show MinIO and bucket retention | MinIO container is running; bucket has Object Lock and one-day COMPLIANCE default retention |
+| 4:00–8:00 | Run WORM verification | The retained object-version delete attempt is denied; the stored anchor matches the original record; a modified record fails verification |
+| 8:00–10:00 | Summarize the results and scope | B7 Checkov pass/fail evidence and B5 WORM verification results; explain the local-only limitation below |
+
+### Commands to show during the demo
+
+Run from the POC directory:
+
+**1. Show the project files**
+```bash
+ls -la
+```
+
+**2. Run the IaC security gate**
+```bash
+./gate.sh
+```
+
+**3. Show the MinIO container**
+```bash
+docker ps
+```
+
+**4. Show the bucket retention configuration**
+```bash
+mc retention info local/accidion-audit-worm
+```
+
+**5. Run the WORM and tamper checks**
+```bash
+./secure/verify-worm.sh
+```
+
+Expected WORM verification result:
+
+```text
+PASS: Original audit record hash verified
+PASS: WORM blocked deletion
+PASS: Original WORM anchor unchanged
+PASS: Original record verified against MinIO anchor
+PASS: Tampering detected against MinIO anchor
+ALL WORM VERIFICATION TESTS PASSED
+```
+
+The delete test is valid evidence only when the delete request is rejected because the specific object version is under active Object Lock COMPLIANCE retention. A network, authentication, or other command failure does not prove WORM protection.
 
 ## Completion evidence
 
-- **B7 — IaC security gate:** Checkov rejects the insecure configuration and accepts the secured configuration.
-- **B5 — WORM audit anchor:** MinIO Object Lock with COMPLIANCE retention prevents deletion of the retained audit-hash object version; the script verifies the original anchor and detects tampering.
+- **B7 — IaC security gate:** Checkov reports security findings for the intentionally insecure configuration and blocks it; the secured configuration passes the configured checks. OpenTofu state/plan encryption is demonstrated separately by the local state-encryption test.
+- **B5 — WORM audit anchor:** The audit-hash object is stored in a MinIO bucket with Object Lock COMPLIANCE retention. The verification script confirms the stored anchor, demonstrates that the retained version cannot be deleted during retention, and detects a changed audit record.
 
-## Safety notes
+## Safety notes and deployment scope
 
-- Do not commit MinIO credentials or the OpenTofu encryption passphrase.
-- Do not run `tofu apply` against AWS for this local POC.
-- Do not remove the `minio_data` Docker volume during the demonstration.
-- COMPLIANCE-retained object versions cannot be deleted before their retention period expires, including by an administrator.
+- This is a **local-machine POC**. MinIO runs in Docker on the same host; it is a separate service and storage location from the application data, but it is **not a remote or independently hosted audit destination**.
+- Do not describe this demo as proving remote-site resilience, protection from loss of the host, or production disaster recovery. A production remote anchor would require a separately administered storage destination and its own access, retention, monitoring, and recovery controls.
+- Do not commit MinIO credentials, the OpenTofu encryption passphrase, secret files, or real Terraform/OpenTofu state.
+- Do not run `tofu apply` against AWS for this local POC. The AWS-style resources are configuration examples scanned by Checkov.
+- Do not remove the `minio_data` Docker volume during the demonstration; it contains the local MinIO data.
+- In COMPLIANCE mode, a retained object version cannot be deleted or shortened before its retention expiry, including by the MinIO administrator.
