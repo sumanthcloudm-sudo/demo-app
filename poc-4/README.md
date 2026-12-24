@@ -368,37 +368,43 @@ AWS CLI is used only to send S3-compatible commands to the **local MinIO server*
 
 These commands are for a 64-bit Intel/AMD Ubuntu laptop.
 
-**Step 1:** Download AWS CLI:
+**Step 1: Download AWS CLI v2**
 
 ```bash
 curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
 ```
 
-**Step 2:** Extract the downloaded file:
+**Step 2: Extract the downloaded file**
 
 ```bash
 unzip -q awscli-exe-linux-x86_64.zip
 ```
 
-**Step 3:** Install AWS CLI:
+**Step 3: Install AWS CLI v2**
 
 ```bash
 sudo ./aws/install
 ```
 
-**Step 4:** Delete the installer files:
+**Step 4: Remove the downloaded installer files**
 
 ```bash
 rm -rf aws awscli-exe-linux-x86_64.zip
 ```
 
-**Step 5:** Check the installed version:
+**Step 5: Check the installed version**
 
 ```bash
 aws --version
 ```
 
-For an ARM-based Ubuntu machine, select the matching installer from the official AWS CLI guide:
+Expected output format:
+
+```text
+aws-cli/2.x.x Python/3.x.x Linux/...
+```
+
+For an ARM-based Ubuntu machine, use the matching installer from the official AWS CLI installation guide:
 
 https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 
