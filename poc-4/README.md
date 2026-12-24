@@ -343,12 +343,20 @@ cd ~/poc-4-iac-worm
 
 ### Step 2 — Set the local MinIO demo credentials
 
-These values must match the credentials used by your local MinIO container. The values below are the local demo credentials used in this POC; do not reuse them outside this isolated demo.
+Generate a unique password locally instead of using a password published in GitHub. Keep these variables in the same terminal session when you run Docker Compose and the MinIO setup commands.
 
 ```bash
-export MINIO_ROOT_USER='minioadmin'
-export MINIO_ROOT_PASSWORD='minioadmin123'
+export MINIO_ROOT_USER='poc4admin'
+export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
 ```
+
+To display the credentials locally when you need to sign in to the MinIO Console, run:
+
+```bash
+printf 'Username: %s\\nPassword: %s\\n' "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+```
+
+Do not paste the generated password into GitHub, README files, screenshots, or shared logs. If OpenSSL is missing, install it with `sudo apt install openssl`.
 
 ### Step 3 — Confirm the MinIO setup files exist
 
@@ -414,7 +422,7 @@ Expected result: the output shows `"Status": "Enabled"`.
 
 ### MinIO credentials note
 
-The AWS CLI must use the local MinIO access key and secret key. The WORM verification script reads these credentials directly from the running MinIO container. For the manual AWS CLI checks, export them in the shell before running the commands: `export AWS_ACCESS_KEY_ID="$MINIO_ROOT_USER"` and `export AWS_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD"`. These demo credentials are shown here for a local-only POC; never reuse them outside the isolated demo or expose the MinIO ports to an untrusted network. If a command returns an authentication error, check that the exported values match the running container. An authentication or connection error is not evidence that Object Lock is enabled.
+The AWS CLI must use the local MinIO access key and secret key. The WORM verification script reads these credentials directly from the running MinIO container. For the manual AWS CLI checks, export them in the same shell: `export AWS_ACCESS_KEY_ID="$MINIO_ROOT_USER"` and `export AWS_SECRET_ACCESS_KEY="$MINIO_ROOT_PASSWORD"`. Keep the generated credentials private and restrict MinIO ports to localhost; do not expose them to an untrusted network. If a command returns an authentication error, check that the exported values match the running container. An authentication or connection error is not evidence that Object Lock is enabled.
 
 These commands inspect the bucket configuration. The separate WORM verification script is used to test whether a retained object version is actually protected against deletion and whether audit-record tampering is detected.
 
@@ -457,11 +465,13 @@ ALL WORM VERIFICATION TESTS PASSED
 
 URL: http://127.0.0.1:9001/browser
 
-Username: `minioadmin`
+Use the locally generated credentials from Step 2. If you need to display them in your terminal, run:
 
-Password: `minioadmin123`
+```bash
+printf 'Username: %s\\nPassword: %s\\n' "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
+```
 
-**Security note:** These are demo-only local credentials. Use them only for a local POC with MinIO ports restricted to localhost. Do not reuse them outside this demo; change them before exposing MinIO to any network.
+Do not add the generated password to this README or commit it to Git. Keep MinIO ports restricted to localhost for this local POC.
 
 
 ---
