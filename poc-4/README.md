@@ -343,20 +343,14 @@ cd ~/poc-4-iac-worm
 
 ### Step 2 — Set the local MinIO demo credentials
 
-Generate a unique password locally instead of using a password published in GitHub. Keep these variables in the same terminal session when you run Docker Compose and the MinIO setup commands.
+For this isolated local POC, set the demo credentials below. Keep these variables in the same terminal session when you run Docker Compose and the MinIO setup commands.
 
 ```bash
-export MINIO_ROOT_USER='poc4admin'
-export MINIO_ROOT_PASSWORD="$(openssl rand -hex 24)"
+export MINIO_ROOT_USER='minioadmin'
+export MINIO_ROOT_PASSWORD='minioadmin123'
 ```
 
-To display the credentials locally when you need to sign in to the MinIO Console, run:
-
-```bash
-printf 'Username: %s\\nPassword: %s\\n' "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
-```
-
-Do not paste the generated password into GitHub, README files, screenshots, or shared logs. If OpenSSL is missing, install it with `sudo apt install openssl`.
+These are public, demo-only credentials. Do not reuse them outside this local POC, and do not expose MinIO ports to an untrusted network.
 
 ### Step 3 — Confirm the MinIO setup files exist
 
@@ -465,13 +459,11 @@ ALL WORM VERIFICATION TESTS PASSED
 
 URL: http://127.0.0.1:9001/browser
 
-Use the locally generated credentials from Step 2. If you need to display them in your terminal, run:
+Username: `minioadmin`
 
-```bash
-printf 'Username: %s\\nPassword: %s\\n' "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"
-```
+Password: `minioadmin123`
 
-Do not add the generated password to this README or commit it to Git. Keep MinIO ports restricted to localhost for this local POC.
+**Security note:** These credentials are public and intended only for this isolated local POC. Do not reuse them elsewhere. Keep MinIO ports restricted to localhost and change the credentials before exposing MinIO to any network.
 
 
 ---
