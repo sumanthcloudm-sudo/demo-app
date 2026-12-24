@@ -308,6 +308,16 @@ ls -la
 
 Confirm that `gate.sh`, `security-scan.sh`, `insecure/`, `tofu/`, and `secure/` are present.
 
+### Step 2A — Check the state-test directory
+
+The local working folder may also contain `state-test/`. First inspect its contents; do not execute unknown files or delete test state.
+
+```bash
+ls -la state-test
+```
+
+The `state-test/` directory is separate from the Checkov gate and WORM verification flow. Keep it if it contains your OpenTofu state-encryption test evidence. Do not commit real state files, secrets, or passphrases.
+
 ### Step 3 — Make the gate script executable
 
 ```bash
@@ -334,7 +344,17 @@ If a command reports that its file does not exist, stop and check the file locat
 source ~/poc4-checkov/bin/activate
 ```
 
-### Step 7 — Run the Checkov security gate
+### Step 7 — Run the Checkov scan script directly
+
+This script runs both Checkov tests: the insecure configuration should be blocked, and the secured configuration should pass.
+
+```bash
+./security-scan.sh
+```
+
+### Step 8 — Run the gate wrapper
+
+`gate.sh` calls `security-scan.sh`. Run it when demonstrating the complete gate entry point.
 
 ```bash
 ./gate.sh
@@ -346,7 +366,7 @@ source ~/poc4-checkov/bin/activate
 
 The insecure test must fail because of security findings, not because of a parser, provider, or execution error.
 
-### Step 8 — Set local MinIO demo credentials
+### Step 9 — Set local MinIO demo credentials
 
 Use a strong local demo password. Do not commit credentials to Git.
 
@@ -358,7 +378,7 @@ export MINIO_ROOT_USER='poc4admin'
 export MINIO_ROOT_PASSWORD='replace-with-a-strong-local-demo-password'
 ```
 
-### Step 9 — Confirm MinIO files are present
+### Step 10 — Confirm MinIO files are present
 
 ```bash
 ls -l docker-compose.yml
@@ -370,19 +390,19 @@ ls -l minio-setup.sh
 
 If either file is missing in your local working directory, retrieve the corresponding file from the [GitHub POC 4 folder](https://github.com/sumanthcloudm-sudo/demo-app/tree/main/poc-4) before continuing with MinIO setup.
 
-### Step 10 — Start MinIO
+### Step 11 — Start MinIO
 
 ```bash
 docker compose up -d
 ```
 
-### Step 11 — Confirm the MinIO container is running
+### Step 12 — Confirm the MinIO container is running
 
 ```bash
 docker ps
 ```
 
-### Step 12 — Configure the WORM bucket
+### Step 13 — Configure the WORM bucket
 
 ```bash
 chmod +x minio-setup.sh
@@ -392,7 +412,7 @@ chmod +x minio-setup.sh
 ./minio-setup.sh
 ```
 
-### Step 13 — Check the bucket and retention
+### Step 14 — Check the bucket and retention
 
 ```bash
 mc ls local
@@ -407,25 +427,25 @@ Expected configuration:
 - Object Lock: enabled
 - Default retention: COMPLIANCE, one day
 
-### Step 14 — Display the audit record
+### Step 15 — Display the audit record
 
 ```bash
 cat secure/audit-record.json
 ```
 
-### Step 15 — Display the audit hash anchor
+### Step 16 — Display the audit hash anchor
 
 ```bash
 cat secure/audit-hash.json
 ```
 
-### Step 16 — Calculate the audit record SHA-256 hash
+### Step 17 — Calculate the audit record SHA-256 hash
 
 ```bash
 sha256sum secure/audit-record.json
 ```
 
-### Step 17 — Run WORM verification
+### Step 18 — Run WORM verification
 
 ```bash
 ./secure/verify-worm.sh
