@@ -347,3 +347,46 @@ cat tofu/encryption.tf
 The encryption passphrase must be supplied locally using the environment variable expected by the configuration. Do not place the passphrase, generated state, or plan files in Git. Demonstrate the actual state-encryption test separately using the files and procedure in `state-test/`.
 
 **Important:** Do not run `tofu apply` against AWS for this local POC. These AWS-style resource configurations are examples for Checkov static analysis only. A valid Test A failure must be caused by Checkov security findings, not a missing executable, parser error, or other command failure.
+
+
+## 4. B5 — Verify MinIO, Object Lock and bucket versioning
+
+After starting the local MinIO container and creating the `accidion-audit-worm` bucket, run these checks from Ubuntu/WSL. They confirm that MinIO is running and that the bucket has the expected retention and versioning configuration.
+
+### Step 1 — Confirm the MinIO container is running
+
+```bash
+docker ps
+```
+
+Find the MinIO container in the output and confirm that its status is `Up`. If it is not listed, check the Docker Compose startup and container logs before continuing.
+
+### Step 2 — Verify that MinIO has the bucket
+
+```bash
+aws --endpoint-url http://localhost:9000 s3api list-buckets
+```
+
+Expected result: the bucket list includes `accidion-audit-worm`.
+
+### Step 3 — Verify Object Lock configuration
+
+```bash
+aws --endpoint-url http://localhost:9000 s3api get-object-lock-configuration --bucket accidion-audit-worm
+```
+
+Expected result: Object Lock is enabled. The bucket's default retention rule should show `COMPLIANCE` mode and `Days: 1`.
+
+### Step 4 — Verify bucket versioning
+
+```bash
+aws --endpoint-url http://localhost:9000 s3api get-bucket-versioning --bucket accidion-audit-worm
+```
+
+Expected result: the output shows `"Status": "Enabled"`.
+
+### MinIO credentials note
+
+The AWS CLI must be configured with the local MinIO access key and secret key. Use the credentials configured for your local MinIO container; do not put the actual password in this README, shell scripts committed to Git, or screenshots. If the commands return an authentication error, configure the AWS CLI environment variables locally and retry. An authentication or connection error is not evidence that Object Lock is enabled.
+
+These commands inspect the bucket configuration. The separate WORM verification script is used to test whether a retained object version is actually protected against deletion and whether audit-record tampering is detected.
