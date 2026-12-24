@@ -87,44 +87,107 @@ sudo apt update
 sudo apt upgrade -y
 ```
 
-### 4.2 Install basic tools
+### 4.2 Install basic tools and check their versions
 
-**Step 1:** Install Git, Python, jq, and the required utilities:
+Install the tools one at a time in **Ubuntu 24.04 Terminal**. These commands install software inside Ubuntu; do not run them in Windows PowerShell.
 
-```bash
-sudo apt install -y git curl wget ca-certificates gnupg lsb-release python3 python3-pip python3-venv jq unzip coreutils
-```
+**Step 1: Install Git**
 
-**Step 2:** Check Git:
+~~~bash
+sudo apt install -y git
+~~~
 
-```bash
+Check the version:
+
+~~~bash
 git --version
-```
+~~~
 
-**Step 3:** Check Python:
+Ubuntu 24.04 normally provides Git 2.43.x. Git 2.40 or newer is suitable for this POC.
 
-```bash
+**Step 2: Install Python 3, pip, and the virtual-environment tool**
+
+~~~bash
+sudo apt install -y python3 python3-pip python3-venv
+~~~
+
+Check Python:
+
+~~~bash
 python3 --version
-```
+~~~
 
-**Step 4:** Check pip:
+Ubuntu 24.04 provides Python 3.12.x. Python 3.10 or newer is suitable for this POC.
 
-```bash
+Check pip:
+
+~~~bash
 python3 -m pip --version
-```
+~~~
 
-**Step 5:** Check jq:
+The exact pip version depends on Ubuntu package updates. Confirm that the command prints a pip version and its Python installation path.
 
-```bash
+**Step 3: Install jq**
+
+~~~bash
+sudo apt install -y jq
+~~~
+
+Check the version:
+
+~~~bash
 jq --version
-```
+~~~
 
-**Step 6:** Check SHA-256 utility:
+Ubuntu 24.04 normally provides jq 1.7.x. jq 1.6 or newer is suitable for this POC.
 
-```bash
+**Step 4: Install SHA-256 utility**
+
+~~~bash
+sudo apt install -y coreutils
+~~~
+
+Check the version:
+
+~~~bash
 sha256sum --version
-```
+~~~
 
+`sha256sum` is included in GNU Coreutils. Ubuntu 24.04 normally provides Coreutils 9.4.x.
+
+**Step 5: Install download, certificate, and archive utilities**
+
+~~~bash
+sudo apt install -y curl wget ca-certificates gnupg lsb-release unzip
+~~~
+
+These utilities are needed by later installation steps to download software, verify secure connections, configure package repositories, and extract installer files.
+
+**Step 6: Confirm the basic tools**
+
+Run each command separately:
+
+~~~bash
+git --version
+~~~
+
+~~~bash
+python3 --version
+~~~
+
+~~~bash
+python3 -m pip --version
+~~~
+
+~~~bash
+jq --version
+~~~
+
+~~~bash
+sha256sum --version
+~~~
+
+The exact patch versions may change as Ubuntu publishes updates. The important minimums for this POC are Git 2.40+, Python 3.10+, jq 1.6+, and a working GNU `sha256sum` command. Continue to Section 4.3 after all checks succeed.
 ### 4.3 Install Docker Engine and Docker Compose
 
 **Step 1:** Open the official Docker Ubuntu guide:
