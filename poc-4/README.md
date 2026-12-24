@@ -31,7 +31,298 @@ Key files:
 - [WORM verification script](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/secure/verify-worm.sh)
 - [MinIO Docker Compose file](https://github.com/sumanthcloudm-sudo/demo-app/blob/main/poc-4/docker-compose.yml)
 
-## 2. README — exact commands to run
+## 2. Fresh Ubuntu/WSL installation — one step at a time
+
+Use Ubuntu 24.04 LTS (64-bit), including Ubuntu on WSL2. Open the Ubuntu Terminal. Run each numbered step in order. These are installation steps; after completing them, continue to Section 3 to run the POC.
+
+### 2.1 Update Ubuntu and install basic utilities
+
+**Step 1 — Update package information**
+
+```bash
+sudo apt update
+```
+
+**Step 2 — Install Git, Python, download tools, JSON tools, and SHA-256 utilities**
+
+```bash
+sudo apt install -y git curl wget ca-certificates gnupg lsb-release python3 python3-pip python3-venv jq unzip coreutils
+```
+
+**Step 3 — Verify Git**
+
+```bash
+git --version
+```
+
+**Step 4 — Verify Python**
+
+```bash
+python3 --version
+```
+
+**Step 5 — Verify pip**
+
+```bash
+python3 -m pip --version
+```
+
+**Step 6 — Verify jq**
+
+```bash
+jq --version
+```
+
+**Step 7 — Verify SHA-256 utility**
+
+```bash
+sha256sum --version
+```
+
+### 2.2 Install Docker Engine and Docker Compose
+
+**Step 1 — Create the Docker repository key directory**
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+```
+
+**Step 2 — Download Docker's official signing key**
+
+```bash
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+```
+
+**Step 3 — Set key permissions**
+
+```bash
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+```
+
+**Step 4 — Add the official Docker APT repository**
+
+```bash
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+```
+
+**Step 5 — Refresh package information**
+
+```bash
+sudo apt update
+```
+
+**Step 6 — Install Docker Engine and Compose plugin**
+
+```bash
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+
+**Step 7 — Start Docker**
+
+```bash
+sudo systemctl enable --now docker
+```
+
+On WSL, if systemd is not enabled, start Docker Desktop with WSL2 integration or use the Docker setup configured for your WSL environment.
+
+**Step 8 — Verify Docker Engine**
+
+```bash
+sudo docker --version
+```
+
+**Step 9 — Verify Docker Compose**
+
+```bash
+sudo docker compose version
+```
+
+Use `sudo` before Docker commands if your Ubuntu user has not been added to the Docker group. Docker group membership grants root-level privileges.
+
+### 2.3 Verify OpenTofu
+
+OpenTofu is already installed if you previously ran `sudo apt install -y tofu` and the package repository is configured.
+
+**Step 1 — Check OpenTofu**
+
+```bash
+tofu version
+```
+
+If the command displays an OpenTofu version, continue to Step 2. Do not reinstall it.
+
+If Ubuntu reports that the package cannot be located, add the official OpenTofu repository using the instructions at https://opentofu.org/docs/intro/install/ and then install it:
+
+```bash
+sudo apt update
+sudo apt install -y tofu
+```
+
+**Step 2 — Confirm the command is available**
+
+```bash
+command -v tofu
+```
+
+### 2.4 Install Checkov in a Python virtual environment
+
+**Step 1 — Create the virtual environment**
+
+```bash
+python3 -m venv ~/poc4-checkov
+```
+
+**Step 2 — Activate it**
+
+```bash
+source ~/poc4-checkov/bin/activate
+```
+
+**Step 3 — Update pip inside the environment**
+
+```bash
+python -m pip install --upgrade pip
+```
+
+**Step 4 — Install Checkov**
+
+```bash
+python -m pip install checkov
+```
+
+**Step 5 — Verify Checkov**
+
+```bash
+checkov --version
+```
+
+Whenever you open a new terminal, activate Checkov again before running the gate:
+
+```bash
+source ~/poc4-checkov/bin/activate
+```
+
+### 2.5 Install MinIO Client (mc)
+
+The MinIO Client is used to create the bucket and configure Object Lock retention.
+
+**Step 1 — Download the MinIO Client for 64-bit Intel/AMD Linux**
+
+```bash
+curl -fL https://dl.min.io/client/mc/release/linux-amd64/mc -o mc
+```
+
+**Step 2 — Make it executable**
+
+```bash
+chmod +x mc
+```
+
+**Step 3 — Install it into the system command path**
+
+```bash
+sudo install mc /usr/local/bin/mc
+```
+
+**Step 4 — Remove the downloaded copy**
+
+```bash
+rm mc
+```
+
+**Step 5 — Verify MinIO Client**
+
+```bash
+mc --version
+```
+
+For ARM64 Linux, use the matching download from https://min.io/docs/minio/linux/reference/minio-mc.html instead of the amd64 download above.
+
+### 2.6 Install AWS CLI version 2
+
+AWS CLI is used only to send S3-compatible requests to the local MinIO service. An AWS account is not required.
+
+**Step 1 — Download the AWS CLI v2 installer for 64-bit Intel/AMD Linux**
+
+```bash
+curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+```
+
+**Step 2 — Extract the installer**
+
+```bash
+unzip -q awscli-exe-linux-x86_64.zip
+```
+
+**Step 3 — Install AWS CLI**
+
+```bash
+sudo ./aws/install
+```
+
+**Step 4 — Remove installer files**
+
+```bash
+rm -rf aws awscli-exe-linux-x86_64.zip
+```
+
+**Step 5 — Verify AWS CLI**
+
+```bash
+aws --version
+```
+
+For ARM64 Linux, select the ARM installer from https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html.
+
+### 2.7 Final installation check
+
+Run each command separately. Each should print its installed version:
+
+```bash
+git --version
+```
+
+```bash
+python3 --version
+```
+
+```bash
+tofu version
+```
+
+```bash
+checkov --version
+```
+
+```bash
+sudo docker --version
+```
+
+```bash
+sudo docker compose version
+```
+
+```bash
+mc --version
+```
+
+```bash
+aws --version
+```
+
+```bash
+jq --version
+```
+
+```bash
+sha256sum --version
+```
+
+After these checks pass, continue to Section 3.
+
+---
+
+## 3. README — exact commands to run
 
 Run the commands below in Ubuntu/WSL from the repository's `poc-4` directory. The Checkov virtual environment is assumed to have been installed as described in the prerequisites.
 
