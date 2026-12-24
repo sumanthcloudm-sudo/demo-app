@@ -390,3 +390,37 @@ Expected result: the output shows `"Status": "Enabled"`.
 The AWS CLI must be configured with the local MinIO access key and secret key. Use the credentials configured for your local MinIO container; do not put the actual password in this README, shell scripts committed to Git, or screenshots. If the commands return an authentication error, configure the AWS CLI environment variables locally and retry. An authentication or connection error is not evidence that Object Lock is enabled.
 
 These commands inspect the bucket configuration. The separate WORM verification script is used to test whether a retained object version is actually protected against deletion and whether audit-record tampering is detected.
+
+
+### Step 5 — Run the WORM verification script
+
+From the POC project root, run:
+
+```bash
+cd ~/poc-4-iac-worm
+```
+
+```bash
+./secure/verify-worm.sh
+```
+
+The script verifies the audit record against its SHA-256 hash, uploads the hash anchor to MinIO, attempts to delete the retained object version, retrieves and checks the stored anchor, and tests whether a modified temporary copy is detected.
+
+#### Expected terminal output and simple explanation
+
+| Terminal output | Simple explanation |
+|---|---|
+| `PASS: Original audit record hash verified` | The original audit record matches its saved hash. |
+| `Uploaded audit anchor, version: ...` | The hash anchor was uploaded to MinIO and received an object version ID. |
+| `PASS: WORM blocked deletion` | MinIO rejected the deletion attempt for the retained object version. |
+| `PASS: Original WORM anchor unchanged` | The anchor retrieved from MinIO matches the uploaded anchor. |
+| `PASS: Original record verified against MinIO anchor` | The original audit record matches the hash retrieved from MinIO. |
+| `PASS: Tampering detected against MinIO anchor` | A modified temporary copy has a different hash and fails the integrity check. |
+
+A successful run should finish with:
+
+```text
+ALL WORM VERIFICATION TESTS PASSED
+```
+
+**Evidence requirement:** The deletion test proves WORM protection only when the delete request is rejected because that exact object version is under active COMPLIANCE retention. A network, authentication, or unrelated command error is not a successful WORM test.
