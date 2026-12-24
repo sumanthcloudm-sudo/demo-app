@@ -1,0 +1,7 @@
+{
+  "tenant": "demo",
+  "record_id": "poc4-demo-001",
+  "algorithm": "SHA-256",
+  "hash": "REPLACE_WITH_SHA256_OF_AUDIT_RECORD",
+  "purpose": "AccIDion POC 4 WORM audit anchor"
+}
