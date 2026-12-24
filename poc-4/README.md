@@ -67,115 +67,250 @@ Official installation documentation:
 - AWS CLI v2: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 - jq: https://jqlang.org/download/
 
-## 4. Fresh laptop installation
+## 4. Fresh laptop installation — Windows, Ubuntu, or Linux
 
-### 4.1 Install Ubuntu packages
+Choose **one** setup path below. Do not follow both Docker installation paths.
 
-Open Ubuntu Terminal (or Ubuntu on WSL2):
+- **Windows 10/11:** use Ubuntu through WSL2, and run the POC commands inside the Ubuntu terminal. Use Docker Desktop on Windows.
+- **Ubuntu 24.04 / Debian-based Linux:** run the Linux commands directly in your Linux terminal and install Docker Engine on Linux.
 
-\`\`\`bash
+All POC shell commands are Bash commands. Do not paste them into Windows Command Prompt (CMD) or PowerShell unless the step specifically says PowerShell.
+
+### 4.1 Windows 10/11 — prepare Ubuntu with WSL2
+
+**Step 1: Open PowerShell as Administrator.**
+
+Right-click Start, select **Terminal (Admin)** or **Windows PowerShell (Admin)**, then run:
+
+```powershell
+wsl --install -d Ubuntu-24.04
+```
+
+Restart Windows if it asks you to. Open **Ubuntu 24.04** from the Start menu. On the first launch, create a Linux username and password. This Linux password is separate from your Windows password.
+
+**Step 2: Update Ubuntu.**
+
+Run these commands in the **Ubuntu terminal**, not in PowerShell:
+
+```bash
+sudo apt update
+sudo apt upgrade -y
+```
+
+**Step 3: Install Docker Desktop for Windows.**
+
+Download and install Docker Desktop:
+https://docs.docker.com/desktop/setup/install/windows-install/
+
+During setup, use the WSL2 backend. Open Docker Desktop, go to **Settings → Resources → WSL Integration**, enable integration for **Ubuntu-24.04**, and select **Apply & Restart**.
+
+**Important:** When using Docker Desktop with WSL2, do not install a second Docker Engine inside Ubuntu. Docker Desktop provides the Docker engine to the Ubuntu terminal.
+
+**Step 4: Verify WSL and Docker.**
+
+Open the Ubuntu terminal and run:
+
+```bash
+docker --version
+docker compose version
+docker info
+```
+
+If Docker commands are not found, make sure Docker Desktop is running and Ubuntu integration is enabled.
+
+Continue with sections 4.3–4.6 below **inside the Ubuntu terminal**.
+
+### 4.2 Ubuntu 24.04 / Linux — prepare the machine
+
+Use this path if you are running Ubuntu directly, or another supported Debian-based Linux distribution.
+
+**Step 1: Update packages and install basic tools.**
+
+```bash
 sudo apt update
 sudo apt upgrade -y
 sudo apt install -y git curl wget ca-certificates gnupg lsb-release \
   python3 python3-pip python3-venv jq unzip coreutils
-\`\`\`
+```
 
-Verify:
+**Step 2: Check the installed tools.**
 
-\`\`\`bash
+```bash
 git --version
 python3 --version
+python3 -m pip --version
 jq --version
 sha256sum --version
-\`\`\`
+```
 
-### 4.2 Install Docker Engine and Compose
+**Step 3: Install Docker Engine and Docker Compose.**
 
-Follow the official Docker Engine for Ubuntu instructions:
+Open the official Docker Ubuntu installation guide:
 https://docs.docker.com/engine/install/ubuntu/
 
-Install the Docker Engine, Docker CLI, containerd, Buildx plugin, and Docker Compose plugin.
+Follow the section **Install using the apt repository**. Install the packages listed there, including Docker Engine, Docker CLI, containerd, Buildx, and the Docker Compose plugin.
 
-Enable Docker:
+After installation, start Docker:
 
-\`\`\`bash
+```bash
 sudo systemctl enable --now docker
-\`\`\`
+```
 
-Allow your Linux user to run Docker commands without \`sudo\`:
+Allow your Linux user to run Docker commands:
 
-\`\`\`bash
+```bash
 sudo usermod -aG docker "$USER"
-\`\`\`
+```
 
-Log out and back in (or restart the Ubuntu/WSL session) so the group change takes effect. Then verify:
+Log out and log in again so the new group membership takes effect. Then verify:
 
-\`\`\`bash
+```bash
 docker --version
 docker compose version
 docker info
-\`\`\`
+```
 
-For WSL2, make sure Docker Desktop is running and WSL integration is enabled for the Ubuntu distribution.
+If you are using WSL2 with Docker Desktop, use section 4.1 instead of installing Docker Engine inside Ubuntu.
 
-### 4.3 Install OpenTofu
+### 4.3 Install OpenTofu (Windows WSL2 Ubuntu or Linux)
 
-Follow the official installation instructions for your operating system:
+Install OpenTofu **inside the Ubuntu/Linux environment** where you will run the POC. Follow the official installation guide:
 https://opentofu.org/docs/intro/install/
+
+Choose the Linux installation instructions for your CPU architecture and distribution. Install OpenTofu 1.8 or newer.
 
 Verify:
 
-\`\`\`bash
+```bash
 tofu version
-\`\`\`
+```
 
-Required baseline: OpenTofu 1.8 or newer.
+You should see an OpenTofu version of 1.8 or newer.
 
-### 4.4 Install Checkov in a Python virtual environment
+### 4.4 Install Checkov (Windows WSL2 Ubuntu or Linux)
 
-\`\`\`bash
+Checkov is installed with Python in a separate virtual environment. Run each command separately in Ubuntu/Linux:
+
+**Step 1: Create the environment.**
+
+```bash
 python3 -m venv ~/poc4-checkov
+```
+
+**Step 2: Activate it.**
+
+```bash
 source ~/poc4-checkov/bin/activate
+```
+
+Your terminal prompt may now show `(poc4-checkov)`.
+
+**Step 3: Install Checkov.**
+
+```bash
 python -m pip install --upgrade pip
 python -m pip install checkov
+```
+
+**Step 4: Check the version.**
+
+```bash
 checkov --version
-\`\`\`
+```
 
-Activate this environment in each new terminal before running the security gate:
+Whenever you open a new Ubuntu/Linux terminal, activate the environment before using Checkov:
 
-\`\`\`bash
+```bash
 source ~/poc4-checkov/bin/activate
-\`\`\`
+```
 
-### 4.5 Install MinIO Client (\`mc\`)
+### 4.5 Install MinIO Client (`mc`) (Windows WSL2 Ubuntu or Linux)
 
-For Linux AMD64:
+MinIO Client is a command-line tool used to create the local MinIO bucket and configure its retention. Install it **inside Ubuntu/Linux**.
 
-\`\`\`bash
+For a 64-bit Intel/AMD Linux machine (AMD64):
+
+**Step 1: Download the client.**
+
+```bash
 curl -fsSLO https://dl.min.io/client/mc/release/linux-amd64/mc
+```
+
+**Step 2: Install it.**
+
+```bash
 sudo install -m 755 mc /usr/local/bin/mc
 rm -f mc
+```
+
+**Step 3: Verify.**
+
+```bash
 mc --version
-\`\`\`
+```
 
-For a different CPU architecture, use the matching download from the official MinIO Client documentation.
+If your Linux machine uses ARM64, use the matching ARM64 download from the official MinIO Client documentation:
+https://min.io/docs/minio/linux/reference/minio-mc.html
 
-### 4.6 Install AWS CLI version 2
+### 4.6 Install AWS CLI version 2 (Windows WSL2 Ubuntu or Linux)
 
-Follow the official AWS CLI v2 installation instructions:
+The AWS CLI is used as an S3-compatible command-line client to communicate with **your local MinIO server**. It is not used to connect to or create AWS cloud resources. No AWS account or real AWS credentials are needed.
+
+Install AWS CLI v2 **inside Ubuntu/Linux**.
+
+For a 64-bit Intel/AMD Linux machine (AMD64):
+
+**Step 1: Download the installer.**
+
+```bash
+curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+```
+
+**Step 2: Unzip the installer.**
+
+```bash
+unzip -q awscli-exe-linux-x86_64.zip
+```
+
+**Step 3: Install AWS CLI.**
+
+```bash
+sudo ./aws/install
+```
+
+**Step 4: Remove the installer files.**
+
+```bash
+rm -rf aws awscli-exe-linux-x86_64.zip
+```
+
+**Step 5: Verify the version.**
+
+```bash
+aws --version
+```
+
+For ARM64 or other supported Linux architectures, use the matching package from the official AWS CLI installation guide:
 https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
 
-For Linux AMD64, the official installer can be used:
+### 4.7 Final installation check
 
-\`\`\`bash
-curl -fsSLO https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
-unzip -q awscli-exe-linux-x86_64.zip
-sudo ./aws/install
-rm -rf aws awscli-exe-linux-x86_64.zip
+Open the Ubuntu/Linux terminal and run these commands. If every command prints a version or Docker information without an error, the main tools are ready:
+
+```bash
+git --version
+python3 --version
+tofu version
+checkov --version
+docker --version
+docker compose version
+mc --version
 aws --version
-\`\`\`
+jq --version
+sha256sum --version
+```
 
-AWS CLI is used only to send S3-compatible requests to the local MinIO endpoint. This POC does not need real AWS credentials.
+**Before continuing:** Windows users should now be in the Ubuntu WSL2 terminal with Docker Desktop running. Linux users should be in their normal Linux terminal with Docker Engine running. Continue to Step 5 to get the POC files.
 
 ## 5. Get the POC files
 
